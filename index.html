@@ -11087,6 +11087,11 @@ const SYNC = (() => {
       throw new Error(`DeepSeek 返回了空内容（finish_reason=${fin || "无"}，token=${usage.total_tokens || "?"}）。`
         + "先确认「设置 → AI 分析」里的模型名是 deepseek-flash —— 它是唯一能看图的。");
     }
+    const guarded = repetitionGuard(txt);
+    if (guarded) {
+      console.warn("AI 输出重复，已截断", { key: guarded.key, repeats: guarded.repeats, model: body.model });
+      return { text: guarded.text, usage, model: body.model, at: new Date().toISOString(), imgs: urls.length, guarded: true };
+    }
     return { text: txt, usage, model: body.model, at: new Date().toISOString(), imgs: urls.length };
   }
 
@@ -11237,6 +11242,45 @@ const SYNC = (() => {
    *      这里一律显式关掉。
    *   2. 模型名只能是 deepseek-flash —— 官方只有它吃图片。
    */
+  /**
+   * 模型退化兜底（2026-12-02 加）。
+   *
+   * deepseek-flash 在「长文本 + 答题卡图」时会陷进重复循环：同一句话（典型是
+   * 「再如“我在梨园里读书，」）连刷几十上百遍，整段分析就废了。temperature 已经
+   * 压到 0 也还会犯，所以除了请求侧加 frequency_penalty，返回后再兜一层：
+   * 发现同一个 12 字片段出现 ≥5 次，就在它第二次出现处截断，末尾挂一句人话提示。
+   *
+   * 为什么是 12 字 / 5 次：正常的分析文字里，连续 12 个字完全相同的重复不该超过
+   * 两三次（「不知道」「我们说」这种短词不算）；12 字重复 5 次基本可以断定是循环。
+   */
+  function repetitionGuard(text) {
+    const t = String(text == null ? "" : text);
+    if (t.length < 300) return null;
+    const W = 12;
+    const STEP = 2;                       // 跳着扫，省时间
+    const HIT = 5;
+    const counts = new Map();
+    for (let i = 0; i + W <= t.length; i += STEP) {
+      const k = t.slice(i, i + W);
+      if (/\n/.test(k)) continue;         // 跨行的窗口不算
+      const n = (counts.get(k) || 0) + 1;
+      counts.set(k, n);
+      if (n >= HIT) {
+        const first = t.indexOf(k);
+        const second = t.indexOf(k, first + 1);
+        if (second < 0) continue;
+        const kept = t.slice(0, second).trimEnd();
+        return {
+          text: kept + "\n\n（模型这段输出陷入重复，已自动截断。建议点「重新分析」；"
+            + "连续这样就把这次考试的图减到 1~2 张再试。）",
+          key: k,
+          repeats: n,
+        };
+      }
+    }
+    return null;
+  }
+
   async function dsCall(sys, userContent, opts) {
     const o = opts || {};
     const key = aiKey();
@@ -11251,6 +11295,10 @@ const SYNC = (() => {
       max_tokens: o.maxTokens || 6000,
       stream: false,
     };
+    // 抑制整句复读（2026-12-02）：只给非 JSON 的自然语言输出加，识别走 JSON 不动它
+    if (!o.json) {
+      body.frequency_penalty = typeof o.frequencyPenalty === "number" ? o.frequencyPenalty : 0.3;
+    }
     if (o.json) body.response_format = { type: "json_object" };
 
     let r;
@@ -11277,6 +11325,11 @@ const SYNC = (() => {
     if (!txt) {
       throw new Error("DeepSeek 返回了空内容（finish_reason=" + (ch.finish_reason || "无") + "）。"
         + "先确认「设置 → AI 分析」里的模型名是 deepseek-flash —— 它是唯一能看图的。");
+    }
+    const guarded = repetitionGuard(txt);
+    if (guarded) {
+      console.warn("AI 输出重复，已截断", { key: guarded.key, repeats: guarded.repeats, model: body.model });
+      return { text: guarded.text, usage: j.usage || {}, model: body.model, guarded: true };
     }
     return { text: txt, usage: j.usage || {}, model: body.model };
   }
@@ -11791,7 +11844,9 @@ async function verifyPaperNumbers(ocr, parts) {
     + "不许把它的内容按到本次题号上。"
     + "系统里没有标准答案、也没有评分细则，所以你只能从「哪块丢分多、作答里出现了什么表现」去推，"
     + "不许把推测写成诊断，不许编造这个学生为什么做错。"
-    + "禁止「不答全」「答不深」「基础不扎实」这类没有出处的空形容词 —— 每句话都要能指到题号或板块。";
+    + "禁止「不答全」「答不深」「基础不扎实」这类没有出处的空形容词 —— 每句话都要能指到题号或板块。"
+    + "引用学生作答或原文时，每条引用不超过 40 字、同一段话只引一次，禁止用「再如」「又如」把一句话反复罗列；"
+    + "要说好几处就直接写题号加要点。";
 
   function paperAnaAsk(s, e, ocr) {
     const secs = (ocr.sections || []).map((x) =>
