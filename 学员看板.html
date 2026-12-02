@@ -382,10 +382,10 @@ aside.side { width: 218px; flex: 0 0 218px; background: var(--panel);
 .ck-detail-h { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
   padding: 14px 16px; margin-bottom: 12px; box-shadow: var(--shadow-card); }
 .ck-detail-title { font-size: 15px; font-weight: 700; }
-.ck-detail-src { font-size: var(--fs-aux); color: var(--ink-3); margin-top: 4px; }
-.ck-detail-content { font-size: var(--fs-cell); color: var(--ink-2); margin-top: 8px; white-space: pre-wrap; line-height: 1.6; }
+.ck-detail-src { font-size: var(--fs-aux); color: var(--ink-3); margin-left: 10px; font-weight: 400; }
+.ck-detail-content { font-size: var(--fs-cell); color: var(--ink-2); margin-top: 6px; white-space: pre-wrap; line-height: 1.6; }
 .ck-detail-rec { font-size: var(--fs-cell); color: var(--amber); margin-top: 8px; font-weight: 600; }
-.ck-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.ck-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
 /* 状态/结果标签：跟打卡页同一套尺寸 —— 34px 高、13.5px 字、8px 间距。
    以前是 5px 11px 的小胶囊，一行五个挨得近，手一抖就点到旁边那个。 */
 .ck-tabs .nav { width: auto; min-height: var(--ctl-h); padding: 5px 13px;
@@ -1721,7 +1721,7 @@ section.list.ck-page { background: var(--bg); }
 html.wallpaper section.list.ck-page { background: var(--panel-solid); }
 
 /* ③ 任务信息卡：跟着页面滚走（不吸顶，避免占掉名单高度） */
-.ck-page .ck-detail-h { padding: 12px 16px; margin-bottom: 10px; }
+.ck-page .ck-detail-h { padding: 10px 14px; margin-bottom: 8px; }
 .ck-page .ck-detail-title { font-size: var(--fs-head); }
 .ck-page .ck-detail-src { font-size: var(--fs-aux); color: var(--ink-2); }
 .ck-page .ck-detail-content { font-size: var(--fs-cell); color: var(--ink); max-height: 128px; overflow: auto; }
@@ -1809,7 +1809,7 @@ html.wallpaper section.list.ck-page { background: var(--panel-solid); }
 
 /* 批量操作条：全选当前结果 + 选中人数 + 复制 + 导出 */
 .ck-page .ck-batchbar { display: flex; align-items: center; flex-wrap: wrap; gap: 9px 12px;
-  margin-top: 11px; padding-top: 10px; border-top: 1px dashed var(--line); }
+  margin-top: 9px; padding-top: 8px; border-top: 1px dashed var(--line); }
 .ck-page .ck-selall { display: inline-flex; align-items: center; gap: 7px;
   font-size: var(--fs-cell); font-weight: 650; color: var(--ink); cursor: pointer; }
 .ck-page .ck-selall input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
@@ -2210,6 +2210,10 @@ section.list { background: var(--bg); }
   white-space: nowrap; flex: 0 0 auto; }
 .cd-hd .cd-nt { display: inline-flex; flex-wrap: wrap; gap: 4px; flex: 0 1 auto; min-width: 0; }
 .cd-hd .cd-lv { margin-left: auto; flex: none; }
+/* 学员号（2026-11-21）：名字右边的小灰字，太长就省略，悬停看全号 */
+.cd-hd .cd-no { font-size: 11.5px; color: var(--ink-3); letter-spacing: .02em;
+  white-space: nowrap; flex: 0 1 auto; min-width: 0; max-width: 120px;
+  overflow: hidden; text-overflow: ellipsis; }
 
 /* ② 标签行：问题标签（灰）+ 家长类型（彩），允许自然换行 */
 .card .cd-tags { display: flex; flex-wrap: wrap; gap: 6px; row-gap: 6px; }
@@ -2956,7 +2960,7 @@ tr.rn-on td { background: var(--accent-soft); }
         <span class="hint-inline" id="matInfo">也可以从 Word 里复制文字，粘到下面</span>
       </div>
       <textarea id="matText" class="note" rows="14" placeholder="粘贴这一场的题目 / 答案要点 / 评分标准 / 解析…"></textarea>
-      <p class="hint" style="margin:8px 0 0">分析时只用<b>前 6000 字</b>（再多只是烧 token）。这段材料里<b>不要写学生姓名</b> —— 发给 AI 的内容仍然只有「该生」。</p>
+      <p class="hint" style="margin:8px 0 0">分析时最多带 <b>16000 字</b>；超过的部分会按这张卷的<b>题号</b>挑相关段落，不会把后面的题漏掉。这段材料里<b>不要写学生姓名</b> —— 发给 AI 的内容仍然只有「该生」。</p>
     </div>
     <footer>
       <span class="result" id="matResult"></span>
@@ -4512,7 +4516,9 @@ var __PPDF_WORKER_SRC__ = "/**\n * @licstart The following is the entire license
   "use strict";
 
   var MAX_CHARS = 200000;   // 存进看板的上限（localStorage 不能被一份材料撑爆）
-  var CLIP_CHARS = 6000;    // 喂给 AI 的上限（再多只是烧 token）
+  var CLIP_CHARS = 16000;   // 喂给 AI 的上限（2026-11-20 由 6000 提到 16000：6000 字常常只够一份卷的
+                            //   题目，解析被截掉一半，模型就拿材料里前半篇的内容去套后面的题号，
+                            //   实测把「梧桐树/奶奶」那篇的张冠李戴到了《济南的冬天》第 22 题上）
 
   function unesc(s) {
     return String(s || "")
@@ -6099,7 +6105,7 @@ const SYNC = (() => {
         box.addEventListener("mousedown", (e) => e.preventDefault()); // 别抢输入框焦点
       }
       list.innerHTML = hits.map((s, i) =>
-        `<div class="ac-item ${i === active ? "on" : ""}" data-i="${i}">${esc(s.name)}${classBadges(s)}${ntBadges(s)}</div>`).join("");
+        `<div class="ac-item ${i === active ? "on" : ""}" data-i="${i}">${esc(s.name)}${quitTag(s)}${classBadges(s)}${ntBadges(s)}</div>`).join("");
       list.querySelectorAll(".ac-item").forEach((it) => it.onclick = () => {
         accept(hits[+it.dataset.i].name);
       });
@@ -6240,7 +6246,7 @@ const SYNC = (() => {
         ? hits.map((s, i) => {
           const many = dup[s.name] > 1;
           return `<div class="ac-item ${i === active ? "on" : ""}" data-i="${i}">`
-            + `<b>${esc(s.name)}</b>${classBadges(s)}${ntBadges(s)}`
+            + `<b>${esc(s.name)}</b>${quitTag(s)}${classBadges(s)}${ntBadges(s)}`
             + (many ? `<span class="ac-sub">${esc(stuTag(s))}</span>` : "")
             + (many ? `<span class="ac-dup">重名 ${dup[s.name]} 个</span>` : "")
             + `</div>`;
@@ -6360,7 +6366,7 @@ const SYNC = (() => {
       `<span class="ntag nt-${t === "住校" ? "board" : "walk"}" title="${esc(t)}">${esc(t)}</span>`).join("");
   }
   /** 表格里的一格：姓名 + 小徽标 */
-  const ntName = (s, html) => `${html}${classBadges(s)}${ntBadges(s)}`;
+  const ntName = (s, html) => `${html}${quitTag(s)}${classBadges(s)}${ntBadges(s)}`;
 
   /** 详情面板里的家长类型选择器：按组铺开，点一下就切换；最后一行留给自己加 */
   function ptagPickerHtml(s) {
@@ -6493,19 +6499,21 @@ const SYNC = (() => {
     return (m && m[sid]) || "未打卡";
   }
 
-  /** 某任务的各类状态人数统计 */
+  /** 某任务的各类状态人数统计（退班学生不参与打卡，不计入应打/未打） */
   function checkinTaskStats(taskId) {
     const counts = {};
     for (const st of CHECKIN_STATUSES) counts[st] = 0;
+    const act = activeStudents();
     const m = (DB.checkin?.status || {})[taskId] || {};
     for (const sid of Object.keys(m)) {
+      if (!act.some((s) => s.id === sid)) continue;
       const st = m[sid] || "未打卡";
       counts[st] = (counts[st] || 0) + 1;
     }
-    // 应打卡人数 = 全体学员；未打卡 = 总人数 - 已明确记录的人数
-    const recorded = Object.keys(m).length;
-    counts["未打卡"] = DB.students.length - recorded;
-    return { total: DB.students.length, ...counts };
+    // 应打卡人数 = 在读学员；未打卡 = 在读人数 - 已明确记录的人数
+    const recorded = act.filter((s) => m[s.id] != null).length;
+    counts["未打卡"] = act.length - recorded;
+    return { total: act.length, ...counts };
   }
 
   /* ---- 电联（跟家长打电话）-----------------------------------------------
@@ -6541,17 +6549,19 @@ const SYNC = (() => {
     return (m && m[sid]) || "未联系";
   }
 
-  /** 某批次各类结果的人数 */
+  /** 某批次各类结果的人数（退班学生不参与电联，不计入应打/未打） */
   function callBatchStats(bid) {
     const counts = {};
     for (const st of CALL_STATUSES) counts[st] = 0;
+    const act = activeStudents();
     const m = (DB.calls?.status || {})[bid] || {};
     for (const sid of Object.keys(m)) {
+      if (!act.some((s) => s.id === sid)) continue;
       const st = m[sid] || "未联系";
       counts[st] = (counts[st] || 0) + 1;
     }
-    counts["未联系"] = DB.students.length - Object.keys(m).length;
-    return { total: DB.students.length, ...counts };
+    counts["未联系"] = act.length - act.filter((s) => m[s.id] != null).length;
+    return { total: act.length, ...counts };
   }
 
   /** 这个学生一共「沟通上」过几次（跨所有批次），详情面板/导出用 */
@@ -7124,7 +7134,7 @@ const SYNC = (() => {
     const recN = all.filter((x) => x.L.rec).length;
     const trN = all.filter((x) => x.L.tr).length;
     const st = callStatusOf(bid, sid);
-    box.innerHTML = `<header><span>📋 ${esc(s.name)} · 电联记录</span>${classBadges(s)}${ntBadges(s)}
+    box.innerHTML = `<header><span>📋 ${esc(s.name)} · 电联记录</span>${quitTag(s)}${classBadges(s)}${ntBadges(s)}
         <span class="spacer"></span>
         <span class="result">${esc(b ? b.name + " · " + shortDate(b.date) : "全部轮次")}</span>
         <button class="btnmini" data-clhclose="1" title="关掉">✕</button></header>
@@ -7362,7 +7372,7 @@ const SYNC = (() => {
     const canRec = recCanRecord();
     const on = !!REC.mr;
 
-    return `<header><span id="clgWho">${esc(s.name)}</span>${classBadges(s)}${ntBadges(s)}
+    return `<header><span id="clgWho">${esc(s.name)}</span>${quitTag(s)}${classBadges(s)}${ntBadges(s)}
         <span class="hint-inline" style="margin-left:8px">${esc(b ? b.name + " · " + shortDate(b.date) : "（没有轮次）")}</span>
         <span class="spacer"></span>
         <span class="hint-inline" id="clgSrhint"></span>
@@ -9009,6 +9019,9 @@ const SYNC = (() => {
           <input class="bb-in" id="bbPtagNew" placeholder="自己写一个" maxlength="12">
           <button class="btnmini" data-bbptagnew="1">加</button></span>
         <span class="bb-sep"></span>
+        <span class="bb-grp">在读状态：<button class="btnmini" data-bbquit="1" title="标成退班后不参与打卡、答题卡等活动，名单不删">标记退班</button>
+          <button class="btnmini" data-bbunquit="1" title="把「退班」去掉，恢复参与活动">恢复在读</button></span>
+        <span class="bb-sep"></span>
         <span class="bb-grp">分任务：<input class="bb-in" id="bbTask" list="tplTasks" placeholder="例：周五前收作业" maxlength="30">
           <button class="btnmini" data-bbtask="1">派给这 ${studs.length} 人</button></span>
         ${tplDatalist("tplTasks", tplStore().tasks, (x) => x)}
@@ -9073,6 +9086,29 @@ const SYNC = (() => {
     const pn = bar.querySelector("[data-bbptagnew]");
     if (pn) pn.onclick = () => { const el = $("bbPtagNew"); addPtag(el ? el.value : ""); };
     // ③ 批量分派跟进任务
+    // ③.5 批量标记退班 / 恢复在读（不删名单，活动页自动排除）
+    const bq = bar.querySelector("[data-bbquit]");
+    if (bq) bq.onclick = () => {
+      const list = studs();
+      if (!list.length) return;
+      if (!confirm(`把这 ${list.length} 个人标成「退班」？\\n\\n${list.map((s) => s.name).join("、")}\\n\\n名单里还留着，名字后面带「退班」标签；打卡、答题卡、电联、续班这些活动不再算他们。`)) return;
+      const n = batchApply("标记退班", (arr) => {
+        for (const s of arr) s.quit = true;
+        return arr.length;
+      });
+      done(`已把 ${n} 人标成退班 —— 名单保留，活动不再算他们；改错了点「撤销」`, n);
+    };
+    const bu = bar.querySelector("[data-bbunquit]");
+    if (bu) bu.onclick = () => {
+      const list = studs();
+      if (!list.length) return;
+      if (!confirm(`把这 ${list.length} 个人恢复在读？\\n\\n${list.map((s) => s.name).join("、")}`)) return;
+      const n = batchApply("恢复在读", (arr) => {
+        for (const s of arr) delete s.quit;
+        return arr.length;
+      });
+      done(`已恢复 ${n} 人在读`, n);
+    };
     const bt = bar.querySelector("[data-bbtask]");
     if (bt) bt.onclick = () => {
       const el = $("bbTask");
@@ -9118,7 +9154,7 @@ const SYNC = (() => {
     ensureDaily();
     const have = new Set(DB.daily.ids);
     const pool = DB.students
-      .filter((s) => needFollow(s) && !have.has(s.id))
+      .filter((s) => isActive(s) && needFollow(s) && !have.has(s.id))
       .sort((a, b) => severity(b) - severity(a) || a.name.localeCompare(b.name, "zh"));
     for (const s of pool.slice(0, n)) DB.daily.ids.push(s.id);
     save();
@@ -9127,7 +9163,7 @@ const SYNC = (() => {
 
   const dailyStudents = () => {
     ensureDaily();
-    return DB.daily.ids.map((id) => DB.students.find((s) => s.id === id)).filter(Boolean);
+    return DB.daily.ids.map((id) => DB.students.find((s) => s.id === id)).filter((s) => s && isActive(s));
   };
 
   function dailyStats() {
@@ -9410,7 +9446,7 @@ const SYNC = (() => {
   };
 
   const ROLES = [
-    ["skip", "忽略"], ["name", "学生姓名"], ["level", "等级 / 分组"],
+    ["skip", "忽略"], ["name", "学生姓名"], ["no", "学员号"], ["level", "等级 / 分组"],
     ["dim", "评分维度"], ["flag", "跟进项"], ["pros", "优点"], ["cons", "缺点 / 问题"], ["note", "备注"],
   ];
 
@@ -9419,6 +9455,7 @@ const SYNC = (() => {
    * 「学员粘合度」「学员表现」里都含「学员」，姓名规则要是排前面就会把评分列抢走。
    */
   const GUESS = [
+    [/学员号|学号|考号|学员编号|^编号$/i, "no"],
     [/粘合|沟通|表现|成绩|分数|评分|课堂|态度|纪律|水平|能力/i, "dim"],
     [/打卡|签到|电联|电话|联系|家访|回访|check/i, "flag"],
     [/等级|级别|层次|阶段|档位|level/i, "level"],
@@ -9607,6 +9644,7 @@ const SYNC = (() => {
     const prosCol = W.map.indexOf("pros");
     const consCol = W.map.indexOf("cons");
     const noteCol = W.map.indexOf("note");
+    const noCol = W.map.indexOf("no");
 
     // 先筛出「真正会变成学员」的行。
     // 猜跟进项类型时必须用这一批，不能用原始 rows ——
@@ -9635,6 +9673,7 @@ const SYNC = (() => {
       const name = String(row[nameCol] ?? "").trim();
       const s = {
         id: uid(), name,
+        no: noCol >= 0 ? String(row[noCol] ?? "").trim() : "",
         level: levelCol >= 0 ? String(row[levelCol] ?? "").trim() : "",
         dims: {}, flags: {},
         pros: prosCol >= 0 ? String(row[prosCol] ?? "").trim() : "",
@@ -9676,6 +9715,7 @@ const SYNC = (() => {
       return `［${tag}］` + (h || "");
     }), ...students.slice(0, 8).map((s) => head.map((_, i) => {
       if (i === nameCol) return s.name;
+      if (i === noCol) return s.no;
       const di = dimCols.indexOf(i); if (di >= 0) return s.dims["d" + di] ?? "";
       const fi = flagCols.indexOf(i); if (fi >= 0) return s.flags["f" + fi]?.raw ?? "";
       if (i === levelCol) return s.level;
@@ -9731,6 +9771,7 @@ const SYNC = (() => {
       used.add(old.id);
       updated++;
       nw.id = old.id;
+      if (!nw.no && old.no) nw.no = old.no;   // 新名单没填学员号 → 保留旧的（2026-11-21）
       nw.note = old.note || "";
       nw.chats = old.chats || [];
       nw.exams = old.exams || [];          // 成绩流水是老师自己记的，绝不能被名单刷新冲掉
@@ -9920,7 +9961,8 @@ const SYNC = (() => {
 
   function renderStats() {
     const S = DB.students;
-    const n = (f) => S.filter(f).length;
+    const act = activeStudents();
+    const n = (f) => act.filter(f).length;
     const chips = [`<div class="stat"><b>${S.length}</b>人</div>`];
     for (const f of DB.config.flags) {
       const pending = n((s) => !flagDone(s, f));
@@ -9932,11 +9974,14 @@ const SYNC = (() => {
     const risk = n((s) => risksOf(s).length > 0);
     if (risk) chips.push(`<div class="stat warn"><b>${risk}</b>有短板</div>`);
     chips.push(`<div class="stat bad"><b>${n(needFollow)}</b>待跟进</div>`);
+    const quitN = S.length - act.length;
+    if (quitN) chips.push(`<div class="stat"><b>${quitN}</b>退班</div>`);
     $("stats").innerHTML = chips.join("");
   }
 
   function renderSide() {
     const S = DB.students;
+    const act = activeStudents();
     const f = view.filter;
     // 侧栏条目统一走这一个模板：一致的缩进、行高、计数样式
     const row = (kind, v, label, c, color) =>
@@ -9991,16 +10036,16 @@ const SYNC = (() => {
     if (hasLevels()) {
       html += groupHead("level", "学员分层");
       if (isOpen("level")) html += DB.config.levels.map((l) =>
-        row("level", l.key, l.label + (l.label.length <= 2 ? " 级" : ""), S.filter((s) => levelOf(s) === l.key).length, l.color)).join("");
+        row("level", l.key, l.label + (l.label.length <= 2 ? " 级" : ""), act.filter((s) => levelOf(s) === l.key).length, l.color)).join("");
     }
 
     /* ---- ③ 待办与筛选：今日跟进 / 待跟进 / 未打卡 / 未电联 / 低评分，可折叠 ---- */
     const ds = dailyStats();
     const todoRows =
       row("today", null, "今日跟进", `${ds.done}/${ds.total}`) +
-      row("follow", null, "待跟进（全部）", S.filter(needFollow).length) +
-      DB.config.flags.map((fl) => row("flag", fl.key, "还没" + fl.label, S.filter((s) => !flagDone(s, fl)).length)).join("") +
-      DB.config.dims.map((d) => row("risk", d.key, d.label + " ≤" + DB.config.riskAt, S.filter((s) => risksOf(s).includes(d.label)).length)).join("");
+      row("follow", null, "待跟进（全部）", act.filter(needFollow).length) +
+      DB.config.flags.map((fl) => row("flag", fl.key, "还没" + fl.label, act.filter((s) => !flagDone(s, fl)).length)).join("") +
+      DB.config.dims.map((d) => row("risk", d.key, d.label + " ≤" + DB.config.riskAt, act.filter((s) => risksOf(s).includes(d.label)).length)).join("");
     html += groupHead("follow", "待办与筛选");
     if (isOpen("follow")) {
       // 「待处理」放这一组最前面（2026-10-16 加）：它是「有异常等你拿主意」，
@@ -10142,6 +10187,16 @@ const SYNC = (() => {
     });
   })();
 
+  // ── 退班（quit）：名单里保留，名字后带「退班」标签，不参与打卡/答题卡/电联/续班等活动。
+  // 惰性字段：不设 = 在读，老数据不用迁移。
+  function isActive(s) { return !(s && s.quit); }
+  function activeStudents() { return (DB.students || []).filter(isActive); }
+  function quitTag(s) {
+    return s && s.quit
+      ? `<span class="qtag" title="已退班：不参与打卡、答题卡、电联、续班等活动">退班</span>`
+      : "";
+  }
+
   function visible() {
     let list = DB.students.filter((s) => passes(s) && matches(s) && bfPass(s, null));
     const { key, dir } = view.sort;
@@ -10257,7 +10312,8 @@ const SYNC = (() => {
         <input type="checkbox" class="cbsel" data-cbsel="${esc(s.id)}" ${on ? "checked" : ""}
           title="勾上可以批量操作（打卡、加标签、派任务…）">
         <button class="nm pf-link" type="button" data-profile="${esc(s.id)}" title="打开 ${esc(s.name)} 的学生档案">${esc(s.name)}</button>
-        <span class="cd-nt">${classBadges(s)}${ntBadges(s)}</span>
+        ${s.no ? `<span class="cd-no" title="学员号 ${esc(s.no)}">${esc(s.no)}</span>` : ""}
+        <span class="cd-nt">${quitTag(s)}${classBadges(s)}${ntBadges(s)}</span>
         <span class="cd-lv">${levelBadge(s)}</span>
       </header>
       <div class="cd-tags">${ck.tagHtml}</div>
@@ -10518,7 +10574,7 @@ const SYNC = (() => {
           k === "name" ? `<input type="checkbox" class="cbsel cball" data-cball="1" ${allOn ? "checked" : ""} title="全选/取消这 ${list.length} 人"> ` : ""
         }${esc(l)}${view.sort.key === k ? (view.sort.dir > 0 ? " ↑" : " ↓") : ""}</th>`).join("")
       }</tr></thead><tbody>${list.map((s) => `<tr data-id="${s.id}"${selSet.has(s.id) ? ' class="rowsel"' : ""}>
-        <td class="sticky-l"><input type="checkbox" class="cbsel" data-cbsel="${esc(s.id)}" ${selSet.has(s.id) ? "checked" : ""} title="勾上可以批量操作"> <button class="pf-link" type="button" data-profile="${esc(s.id)}" title="打开 ${esc(s.name)} 的学生档案"><b>${esc(s.name)}</b></button>${classBadges(s)}${ntBadges(s)}</td>
+        <td class="sticky-l"><input type="checkbox" class="cbsel" data-cbsel="${esc(s.id)}" ${selSet.has(s.id) ? "checked" : ""} title="勾上可以批量操作"> <button class="pf-link" type="button" data-profile="${esc(s.id)}" title="打开 ${esc(s.name)} 的学生档案"><b>${esc(s.name)}</b></button>${quitTag(s)}${classBadges(s)}${ntBadges(s)}</td>
         ${hasLevels() ? `<td class="sticky-l sticky-2">${esc(levelOf(s))}${DB.config.levelAuto && !s.levelManual ? `<i class="lva" title="按评分自动算出">ⓐ</i>` : ""}</td>` : ""}
         ${DB.config.dims.map((d) => scoreCell(s, d)).join("")}
         ${hasDims() ? `<td class="num">${scoreTotal(s)}</td>` : ""}
@@ -10578,7 +10634,7 @@ const SYNC = (() => {
         return `<div class="card${on ? " checked" : ""}" data-id="${s.id}" style="border-left-color:${levelOf(s) ? levelColor(levelOf(s)) : "var(--line)"}">
           <div class="row1">
             <input type="checkbox" class="cbsel" data-cbsel="${esc(s.id)}" ${on ? "checked" : ""} title="勾上可以批量操作">
-            <button class="nm pf-link" type="button" data-profile="${esc(s.id)}" title="打开 ${esc(s.name)} 的学生档案">${esc(s.name)}</button>${classBadges(s)}${ntBadges(s)}${levelBadge(s)}
+            <button class="nm pf-link" type="button" data-profile="${esc(s.id)}" title="打开 ${esc(s.name)} 的学生档案">${esc(s.name)}</button>${s.no ? `<span class="cd-no" title="学员号 ${esc(s.no)}">${esc(s.no)}</span>` : ""}${quitTag(s)}${classBadges(s)}${ntBadges(s)}${levelBadge(s)}
             <span style="flex:1"></span>
             <span class="chip ${s.followUp?.done ? "ok" : "no"}">${s.followUp?.done ? "已跟进" : "待跟进"}</span></div>
           ${scoreBox(s)}
@@ -11075,6 +11131,11 @@ const SYNC = (() => {
       throw new Error(`DeepSeek 返回了空内容（finish_reason=${fin || "无"}，token=${usage.total_tokens || "?"}）。`
         + "先确认「设置 → AI 分析」里的模型名是 deepseek-flash —— 它是唯一能看图的。");
     }
+    const guarded = repetitionGuard(txt);
+    if (guarded) {
+      console.warn("AI 输出重复，已截断", { key: guarded.key, repeats: guarded.repeats, model: body.model });
+      return { text: guarded.text, usage, model: body.model, at: new Date().toISOString(), imgs: urls.length, guarded: true };
+    }
     return { text: txt, usage, model: body.model, at: new Date().toISOString(), imgs: urls.length };
   }
 
@@ -11225,6 +11286,45 @@ const SYNC = (() => {
    *      这里一律显式关掉。
    *   2. 模型名只能是 deepseek-flash —— 官方只有它吃图片。
    */
+  /**
+   * 模型退化兜底（2026-12-02 加）。
+   *
+   * deepseek-flash 在「长文本 + 答题卡图」时会陷进重复循环：同一句话（典型是
+   * 「再如“我在梨园里读书，」）连刷几十上百遍，整段分析就废了。temperature 已经
+   * 压到 0 也还会犯，所以除了请求侧加 frequency_penalty，返回后再兜一层：
+   * 发现同一个 12 字片段出现 ≥5 次，就在它第二次出现处截断，末尾挂一句人话提示。
+   *
+   * 为什么是 12 字 / 5 次：正常的分析文字里，连续 12 个字完全相同的重复不该超过
+   * 两三次（「不知道」「我们说」这种短词不算）；12 字重复 5 次基本可以断定是循环。
+   */
+  function repetitionGuard(text) {
+    const t = String(text == null ? "" : text);
+    if (t.length < 300) return null;
+    const W = 12;
+    const STEP = 2;                       // 跳着扫，省时间
+    const HIT = 5;
+    const counts = new Map();
+    for (let i = 0; i + W <= t.length; i += STEP) {
+      const k = t.slice(i, i + W);
+      if (/\n/.test(k)) continue;         // 跨行的窗口不算
+      const n = (counts.get(k) || 0) + 1;
+      counts.set(k, n);
+      if (n >= HIT) {
+        const first = t.indexOf(k);
+        const second = t.indexOf(k, first + 1);
+        if (second < 0) continue;
+        const kept = t.slice(0, second).trimEnd();
+        return {
+          text: kept + "\n\n（模型这段输出陷入重复，已自动截断。建议点「重新分析」；"
+            + "连续这样就把这次考试的图减到 1~2 张再试。）",
+          key: k,
+          repeats: n,
+        };
+      }
+    }
+    return null;
+  }
+
   async function dsCall(sys, userContent, opts) {
     const o = opts || {};
     const key = aiKey();
@@ -11239,6 +11339,10 @@ const SYNC = (() => {
       max_tokens: o.maxTokens || 6000,
       stream: false,
     };
+    // 抑制整句复读（2026-12-02）：只给非 JSON 的自然语言输出加，识别走 JSON 不动它
+    if (!o.json) {
+      body.frequency_penalty = typeof o.frequencyPenalty === "number" ? o.frequencyPenalty : 0.3;
+    }
     if (o.json) body.response_format = { type: "json_object" };
 
     let r;
@@ -11265,6 +11369,11 @@ const SYNC = (() => {
     if (!txt) {
       throw new Error("DeepSeek 返回了空内容（finish_reason=" + (ch.finish_reason || "无") + "）。"
         + "先确认「设置 → AI 分析」里的模型名是 deepseek-flash —— 它是唯一能看图的。");
+    }
+    const guarded = repetitionGuard(txt);
+    if (guarded) {
+      console.warn("AI 输出重复，已截断", { key: guarded.key, repeats: guarded.repeats, model: body.model });
+      return { text: guarded.text, usage: j.usage || {}, model: body.model, guarded: true };
     }
     return { text: txt, usage: j.usage || {}, model: body.model };
   }
@@ -11775,15 +11884,19 @@ async function verifyPaperNumbers(ocr, parts) {
     + "必须把「图上能直接确认的事实」「根据作答表现作出的推测」「材料不足、无法判断的」三类严格分开写，不许混着说。"
     + "如果下面给了「本次考试的题目与解析」，它是**权威材料**：涉及题目原文、答案要点、评分标准，一律以它为准，"
     + "不许再凭经验猜题意，也不许编造材料里没有的题目内容。"
+    + "材料里的篇目 / 题号如果跟这次卷面对不上（比如材料是别的文章的阅读），直接写「材料对不上」，"
+    + "不许把它的内容按到本次题号上。"
     + "系统里没有标准答案、也没有评分细则，所以你只能从「哪块丢分多、作答里出现了什么表现」去推，"
     + "不许把推测写成诊断，不许编造这个学生为什么做错。"
-    + "禁止「不答全」「答不深」「基础不扎实」这类没有出处的空形容词 —— 每句话都要能指到题号或板块。";
+    + "禁止「不答全」「答不深」「基础不扎实」这类没有出处的空形容词 —— 每句话都要能指到题号或板块。"
+    + "引用学生作答或原文时，每条引用不超过 40 字、同一段话只引一次，禁止用「再如」「又如」把一句话反复罗列；"
+    + "要说好几处就直接写题号加要点。";
 
   function paperAnaAsk(s, e, ocr) {
     const secs = (ocr.sections || []).map((x) =>
       `- ${x.no || ""} ${x.name || "未命名板块"}：${x.score === null || x.score === undefined ? "未读到" : x.score}${x.full === null || x.full === undefined ? "" : "/" + x.full}`).join("\n");
     const ans = (ocr.answers || []).map((x) => `${x.no || "?"}.${x.answer || "?"}`).join("  ");
-    const mat = matPromptBlock(e.name);
+    const mat = matPromptBlock(e.name, (ocr.answers || []).map((x) => x.no));
     return [
       aiContext(s),
       "",
@@ -11849,9 +11962,14 @@ async function verifyPaperNumbers(ocr, parts) {
    *   · 发给 AI 的仍然只有昵称：老师自己打的字里若有全名，也换成昵称再发。
    */
   const PAPER_QA_SYS = "你是一位有经验的初中语文老师，刚给同事写完一份答题卡分析，现在同事对其中某些话有疑问，要跟你逐句核对。"
-    + "铁律：只依据给的材料（本次考试的题目/解析、识别出的作答与板块得分、你之前写的那份分析）回答。"
+    + "铁律一：只依据给的材料（本次考试的题目/解析、识别出的作答与板块得分、你之前写的那份分析）回答。"
     + "材料里没有的就直说「材料里没有」，不许编题目内容、不许编学生为什么做错。"
-    + "同事指出你写错的地方：先承认哪一句错了，再给出改正后的说法，带上题号或板块。"
+    + "铁律二：同事说你写错了，先回材料里核对，再开口。"
+    + "核对得上：引出材料里那一句原话（带引号），说清错在哪、改成什么；"
+    + "核对不上、或材料里没有这题的依据：直接说「我上一轮那句没有依据，撤销」，不要反过来硬撑。"
+    + "绝对不能因为同事质疑就无条件认错，更不能一轮说「材料里有」、下一轮又说「材料里没有」——每句话都要有出处。"
+    + "铁律三：涉及具体题号，先说清依据在材料哪一问 / 哪个评分点；引不出出处，就不要写这句。"
+    + "材料里的篇目或题号跟这次卷面对不上时，直接说「材料对不上」，不许拿它的内容按到本题上。"
     + "回答要短（一般 3~6 句）；需要重写某一段时，直接给出可以整段替换的文字。"
     + "不要提「AI」「模型」「提示词」；不要写学生全名，只按给的昵称称呼。";
 
@@ -11876,7 +11994,7 @@ async function verifyPaperNumbers(ocr, parts) {
         + (hasScore(e) ? `总分 ${e.score}${typeof e.full === "number" ? "/" + e.full : ""}` : "总分未记"),
       secs ? "【卷面板块得分（老师已核对）】\n" + secs : "【板块得分】卷面上没读到",
       ans ? "【作答】" + ans : "【作答】没读到",
-      matPromptBlock(e.name)
+      matPromptBlock(e.name, (ocr.answers || []).map((x) => x.no))
         || "【本次考试的材料】老师还没导入题目/解析 —— 题目原文看不到，涉及题目的判断只写「材料里没有」。",
       "",
       "【你之前写的那份分析（老师看过，可能不满意）】",
@@ -12384,7 +12502,8 @@ async function verifyPaperNumbers(ocr, parts) {
     const intro = paperIntroHtml(s, e);
     // 薄弱分级在「还没生成分析」时也要看得到 —— 核对确认完就有数了
     const weak = paperWeakHtml(s, e);
-    if (intro) return weak + intro;
+    // 作文分析不依赖整卷分析：只做了作文也要能看到（2026-11-20 修）
+    if (intro) return weak + intro + paperCompoHtml(s, e);
     return weak + paperAnaHtml(s, e) + paperCompoHtml(s, e) + paperTalkHtml(s, e) + paperExpHtml(s, e);
   }
 
@@ -12579,7 +12698,7 @@ async function verifyPaperNumbers(ocr, parts) {
 
   function batchDocParas(b) {
     const P = [];
-    const rows = DB.students.map((s) => {
+    const rows = activeStudents().map((s) => {
       const e = batchExamOf(s, b.name);
       return { s, e, st: e ? paperState(e) : "none" };
     });
@@ -12588,7 +12707,7 @@ async function verifyPaperNumbers(ocr, parts) {
     for (const r of rows) cnt[r.st]++;
     P.push({ text: `${b.name || "（未填考试名称）"} · 全班答题卡汇总`, style: "title" });
     P.push({
-      text: `考试日期：${b.date || "待确认"}　满分：${typeof b.full === "number" ? b.full : "待确认"}　全班：${DB.students.length} 人`,
+      text: `考试日期：${b.date || "待确认"}　满分：${typeof b.full === "number" ? b.full : "待确认"}　全班：${activeStudents().length} 人`,
       style: "note",
     });
     P.push({
@@ -12712,35 +12831,53 @@ async function verifyPaperNumbers(ocr, parts) {
   }
 
   /**
-   * 有住校学生时的两个选项。返回 Promise<"all" | "noboard" | null>。
-   * 用自定义弹窗而不是 confirm()：两个选项都要写明人数，confirm 的
-   * 「确定/取消」说不清哪个是「去掉住校」。
+   * 复制前的选项（2026-11-21 加学员号）：一次问清两件事 ——
+   *   ① 带不带学员号（带的话每行是「姓名\t学员号」，粘进 Excel 自动成两列）；
+   *   ② 要不要去掉住校（只有名单里真有住校时才问）。
+   * 返回 Promise<{no:boolean, board:boolean} | null>。
    */
-  function askCopyBoard(allN, boardN) {
+  function askCopyOptions(allN, boardN, noN) {
     return new Promise((resolve) => {
       const old = document.getElementById("copyNameOv");
       if (old) old.remove();
       const ov = document.createElement("div");
       ov.className = "mask open";
       ov.id = "copyNameOv";
-      ov.innerHTML = `<div class="modal" style="width:min(480px,100%)" role="dialog" aria-modal="true" aria-labelledby="copyNameT">
-        <header id="copyNameT">这批名单里有住校学生</header>
+      ov.innerHTML = `<div class="modal" style="width:min(500px,100%)" role="dialog" aria-modal="true" aria-labelledby="copyNameT">
+        <header id="copyNameT">复制 ${allN} 人</header>
         <div class="body">
-          <p class="hint" style="margin-top:0">本次将复制 <b>${allN}</b> 人，其中带「住校」标签的 <b>${boardN}</b> 人。</p>
-          <p class="hint">选「去掉住校」只排除本次名单里的这 ${boardN} 人，<b>不会修改</b>学生档案上的标签。</p>
+          <label class="rowset" style="align-items:flex-start;gap:8px;cursor:pointer">
+            <input type="checkbox" id="cpWithNo" ${noN ? "checked" : "disabled"}>
+            <span style="font-size:13.5px;line-height:1.5">
+              <b>带学员号</b>
+              <span class="hint" style="display:block;margin:3px 0 0">
+                ${noN
+                  ? `每行是「姓名 + 学员号」，中间用 Tab 隔开 —— 粘到 Excel 里直接落成两个单元格。名单里有号的 ${noN} 人。`
+                  : "名单里还没有学员号 —— 先去「设置 → 学员号」导入一份。"}
+              </span>
+            </span>
+          </label>
+          ${boardN ? `<label class="rowset" style="align-items:flex-start;gap:8px;cursor:pointer;margin-top:10px">
+            <input type="checkbox" id="cpNoBoard">
+            <span style="font-size:13.5px;line-height:1.5">
+              <b>去掉住宿生（${boardN} 人）</b>
+              <span class="hint" style="display:block;margin:3px 0 0">只在这次复制里排除，不会修改学生档案上的标签。</span>
+            </span>
+          </label>` : ""}
         </div>
         <footer>
           <button class="btn ghost" id="copyNameCancel">取消</button>
-          <button class="btn" id="copyNoBoard">复制时去掉住校（${allN - boardN} 人）</button>
-          <button class="btn primary" id="copyAllNames">复制全部学生（${allN} 人）</button>
+          <button class="btn primary" id="copyNameOk">复制</button>
         </footer></div>`;
       document.body.appendChild(ov);
       const close = (v) => { if (ov.isConnected) ov.remove(); resolve(v); };
       ov.querySelector("#copyNameCancel").onclick = () => close(null);
-      ov.querySelector("#copyNoBoard").onclick = () => close("noboard");
-      ov.querySelector("#copyAllNames").onclick = () => close("all");
+      ov.querySelector("#copyNameOk").onclick = () => close({
+        no: !!(ov.querySelector("#cpWithNo") && ov.querySelector("#cpWithNo").checked),
+        board: !!(ov.querySelector("#cpNoBoard") && ov.querySelector("#cpNoBoard").checked),
+      });
       ov.addEventListener("click", (e) => { if (e.target === ov) close(null); });
-      const first = ov.querySelector("#copyAllNames");
+      const first = ov.querySelector("#copyNameOk");
       if (first) first.focus();
     });
   }
@@ -12776,29 +12913,40 @@ async function verifyPaperNumbers(ocr, parts) {
     const all = copyNameList(list);
     if (!all.length) return toast("当前没有可复制的学生");
     const board = copyBoardOf(all);
+    const haveNo = all.filter((s) => String(s.no || "").trim());
+    // 有住校 / 有学员号时才弹选项；两样都没有就直接复制姓名
+    let dropBoard = false;
+    let withNos = false;
+    if (board.length || haveNo.length) {
+      const choice = await askCopyOptions(all.length, board.length, haveNo.length);
+      if (!choice) return;
+      dropBoard = choice.board;
+      withNos = choice.no;
+    }
     let target = all;
     let removed = 0;
-    if (board.length) {
-      const choice = await askCopyBoard(all.length, board.length);
-      if (!choice) return;
-      if (choice === "noboard") {
-        target = all.filter((s) => !parentTagsOf(s).includes(COPY_BOARD_TAG));
-        removed = all.length - target.length;
-      }
+    if (dropBoard) {
+      target = all.filter((s) => !parentTagsOf(s).includes(COPY_BOARD_TAG));
+      removed = all.length - target.length;
     }
-    const names = target.map((s) => String(s.name || "").trim()).filter(Boolean);
-    if (!names.length) return toast("当前名单里没有可复制的姓名");
+    const lines = target.map((s) => {
+      const nm = String(s.name || "").trim();
+      if (!nm) return "";
+      return withNos ? nm + "\t" + String(s.no || "").trim() : nm;
+    }).filter(Boolean);
+    if (!lines.length) return toast("当前名单里没有可复制的姓名");
     const scopeTxt = meta && meta.scope ? "（" + meta.scope + "）" : "";
-    const hint = "下面是本次 " + names.length + " 人"
+    const hint = "下面是本次 " + lines.length + " 人"
       + (removed ? "（已排除住校 " + removed + " 人，名单共 " + all.length + " 人）" : "")
-      + "，每行一个姓名。点一下框、Ctrl+A 全选、Ctrl+C 复制，再粘到 Excel 就行。";
-    const ok = await copyPlainText(names.join("\n"), "手动复制姓名", hint);
+      + (withNos ? "，每行「姓名 + 学员号」，中间是 Tab —— 粘到 Excel 会落成两列。" : "，每行一个姓名。")
+      + "点一下框、Ctrl+A 全选、Ctrl+C 复制，再粘到 Excel 就行。";
+    const ok = await copyPlainText(lines.join("\n"), "手动复制姓名", hint);
     if (!ok) return;
     const boardTxt = board.length
       ? (removed ? "，已排除住校 " + removed + " 人（名单共 " + all.length + " 人）"
         : "，含住校 " + board.length + " 人")
       : "";
-    toast("已复制 " + names.length + " 人姓名" + scopeTxt + boardTxt, 5600);
+    toast("已复制 " + lines.length + " 人" + (withNos ? "（带学员号）" : "姓名") + scopeTxt + boardTxt, 5600);
   }
 
   /* ---- 答题卡总览页（侧栏「答题卡」） ------------------------------- */
@@ -12940,7 +13088,8 @@ async function verifyPaperNumbers(ocr, parts) {
       return map.get(name);
     };
     for (const n of examNameList()) touch(n);
-    for (const s of DB.students) {
+    const act = activeStudents();
+    for (const s of act) {
       for (const e of (s.exams || [])) {
         const b = touch(batchKeyOf(e));
         b.n++;
@@ -12951,7 +13100,7 @@ async function verifyPaperNumbers(ocr, parts) {
     const out = [...map.values()];
     for (const b of out) {
       for (const k of PAPER_ORDER) b.cnt[k] = 0;
-      for (const s of DB.students) b.cnt[batchStateOf(s, b.name)]++;
+      for (const s of act) b.cnt[batchStateOf(s, b.name)]++;
       b.done = b.cnt.confirmed + b.cnt.analyzed;
       b.todo = b.cnt.todo + b.cnt.review;
     }
@@ -12968,11 +13117,11 @@ async function verifyPaperNumbers(ocr, parts) {
    *
    * 存哪儿：DB.config.examMaterial[归一化考试名] = { text, chars, cut, src, at }
    *   · 按考试名（批次）存，一次导入全班共用；跟着备份一起走；
-   *   · 只存文字、不上传；喂给 AI 时截到 6000 字；
+   *   · 只存文字、不上传；喂给 AI 上限 16000 字（超了按题号挑段落，见 matSliceByNos）；
    *   · 改名/删考试时材料跟着走（见 renameExam / deleteExam）。
    * 三条底线：材料只进 prompt，**不改成绩、不改分析文本**；清空立刻恢复原行为。
    */
-  const MAT_CLIP_CHARS = (typeof window !== "undefined" && window.MATKIT && window.MATKIT.CLIP_CHARS) || 6000;
+  const MAT_CLIP_CHARS = (typeof window !== "undefined" && window.MATKIT && window.MATKIT.CLIP_CHARS) || 16000;
   const MAT_MAX_CHARS = (typeof window !== "undefined" && window.MATKIT && window.MATKIT.MAX_CHARS) || 200000;
 
   function matKeyOf(name) { return examKeyOf({ name: String(name || "") }); }
@@ -13000,18 +13149,91 @@ async function verifyPaperNumbers(ocr, parts) {
     return true;
   }
 
+  /** 材料里一行开头的题号（2026-11-20）：「1.」「2、」「第3题」「（4）」「【5】」都算 */
+  function matNoOfLine(ln) {
+    const s = String(ln || "");
+    let m = s.match(/^\s*第\s*(\d{1,2})\s*题/);
+    if (m) return m[1];
+    m = s.match(/^\s*(\d{1,2})\s*[.．、:：)）](?!\d)/);
+    if (m) return m[1];
+    m = s.match(/^\s*[（(]\s*(\d{1,2})\s*[）)]/);
+    if (m) return m[1];
+    m = s.match(/^\s*【\s*(\d{1,2})\s*】/);
+    if (m) return m[1];
+    return "";
+  }
+
+  /** 材料超长时按本次卷面的题号挑段落（2026-11-20 修「张冠李戴」）。
+   *  原因：原来一律截前 6000 字，一份卷的解析常常从第 10 题往后就被切掉，
+   *  模型于是拿材料前半篇的内容去套后面的题号（实测把别的阅读篇目按到第 22 题上）。
+   *  返回空串 = 没挑到（调用方退回原来的整段截断）。 */
+  function matSliceByNos(text, nos, budget) {
+    const want = [];
+    for (const n of (nos || [])) {
+      const k = String(n || "").replace(/^0+/, "").trim();
+      if (k && want.indexOf(k) < 0) want.push(k);
+    }
+    if (!want.length) return "";
+    const lines = String(text || "").split("\n");
+    const segs = [];
+    let cur = null;
+    for (const ln of lines) {
+      const no = matNoOfLine(ln);
+      if (no) { if (cur) segs.push(cur); cur = { no: no, text: ln }; }
+      else if (cur) cur.text += "\n" + ln;
+    }
+    if (cur) segs.push(cur);
+    const byNo = new Map();
+    for (const s of segs) {
+      const arr = byNo.get(s.no) || [];
+      arr.push(String(s.text || "").trim());
+      byNo.set(s.no, arr);
+    }
+    const out = [];
+    const miss = [];
+    let used = 0;
+    for (const n of want) {
+      const arr = byNo.get(n);
+      if (!arr || !arr.length) { miss.push(n); continue; }
+      let t = arr.join("\n");
+      const room = (budget || MAT_CLIP_CHARS) - used;
+      if (room < 160) { miss.push(n + "（篇幅到头了）"); continue; }
+      if (t.length > room) t = t.slice(0, room) + "…";
+      out.push("【第 " + n + " 题】\n" + t);
+      used += t.length;
+    }
+    if (!out.length) return "";
+    let s = out.join("\n\n");
+    if (miss.length) s += "\n（这几个题号在材料里没找到对应段落：" + miss.join("、") + " —— 别猜，按「材料不足」写）";
+    return s;
+  }
+
   /** 材料 → prompt 段（没材料返回空串，调用方据此保持原来的行为） */
-  function matPromptBlock(name) {
+  function matPromptBlock(name, nos) {
     const m = materialOf(name);
     if (!m) return "";
     const text = String(m.text || "");
-    const body = text.length > MAT_CLIP_CHARS
-      ? text.slice(0, MAT_CLIP_CHARS) + "\n…（材料总长 " + text.length + " 字，这里只给了前 " + MAT_CLIP_CHARS + " 字）"
-      : text;
+    let body = "";
+    let tail = "";
+    if (text.length <= MAT_CLIP_CHARS) {
+      body = text;
+    } else {
+      const picked = matSliceByNos(text, nos, MAT_CLIP_CHARS - 1200);
+      if (picked) {
+        body = "（材料共 " + text.length + " 字，太长，下面按本次卷面的题号摘出相关段落）\n" + picked;
+        tail = "\n…（材料里其余部分没放进来；上面没列到的题一律按「材料不足」处理）";
+      } else {
+        body = text.slice(0, MAT_CLIP_CHARS) + "\n…（材料总长 " + text.length + " 字，这里只给了前 " + MAT_CLIP_CHARS + " 字）";
+        tail = "\n※ 后面还有 " + (text.length - MAT_CLIP_CHARS) + " 字没看到：涉及没给出部分的题，直接写「材料不足」，不许猜。";
+      }
+    }
     return [
       "【本次考试的题目与解析（老师提供的权威材料 —— 一切以它为准）】",
       body,
+      tail,
       "※ 材料里有明确题目原文 / 答案要点 / 评分标准的，一律按它判，不许再凭经验猜题意；材料里没涉及的题，仍按「材料不足」处理。",
+      "※ 材料里的篇目 / 题号和这次卷面对不上（比如材料里是别的文章的阅读），直接写「材料对不上」，不许把它的内容按到本次题号上。",
+      "※ 涉及具体题号时，先引材料原话（带引号）再下判断；引不出原话的，不许写成依据。",
       "※ 材料里如果出现学生姓名，一律忽略，不要写进回答。",
     ].join("\n");
   }
@@ -13025,7 +13247,7 @@ async function verifyPaperNumbers(ocr, parts) {
     if (!t || !r) return;
     const n = String(t.value || "").length;
     r.textContent = n
-      ? n + " 字" + (n > MAT_CLIP_CHARS ? `（分析时只用前 ${MAT_CLIP_CHARS} 字）` : "")
+      ? n + " 字" + (n > MAT_CLIP_CHARS ? `（超过 ${MAT_CLIP_CHARS} 字：分析时按卷面题号摘取相关段落）` : "")
       : "还没写内容";
   }
 
@@ -13098,7 +13320,9 @@ async function verifyPaperNumbers(ocr, parts) {
     window.__matDebug = {
       has: (n) => !!materialOf(n),
       text: (n) => materialText(n),
-      block: (n) => matPromptBlock(n),
+      block: (n, nos) => matPromptBlock(n, nos),
+      slice: (n, nos) => matSliceByNos(materialText(n), nos, MAT_CLIP_CHARS - 1200),
+      set: (n, t) => setMaterial(n, t, "e2e"),
     };
   } catch (e) { /* 忽略 */ }
 
@@ -13122,8 +13346,9 @@ async function verifyPaperNumbers(ocr, parts) {
    */
   function examFlowOf(b) {
     if (!b) return null;
-    const n = DB.students.length;
-    const rows = DB.students.map((s) => ({ s, e: batchExamOf(s, b.name) }));
+    const act = activeStudents();
+    const n = act.length;
+    const rows = act.map((s) => ({ s, e: batchExamOf(s, b.name) }));
     const scored = rows.filter((r) => r.e && hasScore(r.e)).length;
     const uploaded = rows.filter((r) => r.e && (paperState(r.e) !== "none")).length;
     const reviewed = rows.filter((r) => r.e && (paperState(r.e) === "confirmed" || paperState(r.e) === "analyzed")).length;
@@ -13145,7 +13370,8 @@ async function verifyPaperNumbers(ocr, parts) {
     const pB = examBatches();
     const paperTodo = pB.reduce((a, b) => a + b.todo, 0);
     const ck = DB.checkin?.tasks || [];
-    const ckUn = ck.length ? ck.filter((t) => (t.done || []).length < DB.students.length).length : 0;
+    const ckN = activeStudents().length;
+    const ckUn = ck.length ? ck.filter((t) => (t.done || []).length < ckN).length : 0;
     return { ds, pend, paperTodo, ckUn, ckTotal: ck.length, batches: pB };
   }
 
@@ -14070,7 +14296,7 @@ async function verifyPaperNumbers(ocr, parts) {
     const out = [];
     // ① 答题卡：传了图、还没核对完的
     for (const b of examBatches()) {
-      for (const s of DB.students) {
+      for (const s of activeStudents()) {
         const e = batchExamOf(s, b.name);
         if (e && paperState(e) === "review") {
           out.push({
@@ -14284,7 +14510,7 @@ async function verifyPaperNumbers(ocr, parts) {
       renderPaperRoster(cur); bindPaperPage(); return;
     }
 
-    const all = DB.students.length;
+    const all = activeStudents().length;
     const done = batches.reduce((a, b) => a + b.done, 0);
     const pend = batches.reduce((a, b) => a + b.todo, 0);
     const head = `<div class="sc-detail-h"><b>答题卡</b>
@@ -14308,9 +14534,9 @@ async function verifyPaperNumbers(ocr, parts) {
     bindPaperPage();
   }
 
-  /** 一个批次卡片：日期、满分、全班进度条、五种状态各几人 */
+  /** 一个批次卡片：日期、满分、全班进度条、五种状态各几人（全班 = 在读，不含退班） */
   function batchCardHtml(b) {
-    const all = DB.students.length || 1;
+    const all = activeStudents().length || 1;
     const pct = Math.round((b.done / all) * 100);
     const chips = [
       b.cnt.analyzed ? `<span class="chip ok">已分析 ${b.cnt.analyzed}</span>` : "",
@@ -14364,20 +14590,27 @@ async function verifyPaperNumbers(ocr, parts) {
     else if (!paperDone(e)) secAna = `<p class="hint">答题卡还没核对确认。回到上面点「📋 继续核对」或「🔍 识别答题卡」，确认之后才会生成分析 —— 没确认的内容不会写进成绩。</p>`;
     else secAna = paperWeakHtml(s, e) + (paperAnaHtml(s, e) || paperIntroHtml(s, e));
 
+    const secCompo = (e && paperDone(e)) ? paperCompoHtml(s, e) : "";
     const secTalk = ready ? paperTalkHtml(s, e) : "";
     const secExp = ready ? paperExpHtml(s, e) : "";
+    // 作文分析（2026-11-19 加）在完整分析页上漏了，2026-11-20 补成独立一节 ③，后面序号顺延
+    const nPlan = secCompo ? "④" : "③";
+    const nTalk = secCompo ? "⑤" : "④";
+    const nExp = secCompo ? "⑥" : "⑤";
 
     const jump = `<div class="papjump">
-      ${[["secCard", "① 答题卡与识别结果"], ["secAna", "② 成绩与板块分析"],
-        ["secPlan", "③ 个性化复习计划"]]
-        .concat(ready ? [["secTalk", "④ 给学生和家长的话术"], ["secExp", "⑤ 导出与复制"]] : [])
+      ${[["secCard", "① 答题卡与识别结果"], ["secAna", "② 成绩与板块分析"]]
+        .concat(secCompo ? [["secCompo", "③ 作文分析"]] : [])
+        .concat([["secPlan", nPlan + " 个性化复习计划"]])
+        .concat(ready ? [["secTalk", nTalk + " 给学生和家长的话术"],
+                         ["secExp", nExp + " 导出与复制"]] : [])
         .map(([id, t]) => `<button class="btnmini" data-jump="${id}">${t}</button>`).join("")}
       <span style="flex:1"></span>
       <span class="hint-inline">这一页是整份方案 —— 往下滚就能看全，不用在小窗里翻</span></div>`;
 
     stage.innerHTML = `<div class="pap-page papsheet">
       <div class="sc-detail-h">
-        <b>${esc(s.name)}</b>${classBadges(s)}${ntBadges(s)}
+        <b>${esc(s.name)}</b>${quitTag(s)}${classBadges(s)}${ntBadges(s)}
         <span class="hint-inline">${esc(b.name)} · ${esc(b.date || "没写日期")}${typeof b.full === "number" ? " · 满分 " + b.full : ""}</span>
         <span class="chip ${st === "analyzed" || st === "confirmed" ? "ok" : st === "none" ? "ex" : "warn"}">${esc(stT)}</span>
         ${sc ? `<span class="chip">${esc(sc)}</span>` : ""}
@@ -14387,9 +14620,10 @@ async function verifyPaperNumbers(ocr, parts) {
       ${jump}
       <section class="papsec" id="secCard"><h3>① 答题卡与识别结果</h3>${secCard}</section>
       <section class="papsec" id="secAna"><h3>② 成绩与板块分析</h3>${secAna}</section>
-      <section class="papsec" id="secPlan"><h3>③ 个性化复习计划</h3>${planBoxHtml(s)}</section>
-      ${ready ? `<section class="papsec" id="secTalk"><h3>④ 给学生和家长的话术</h3>${secTalk}</section>
-        <section class="papsec" id="secExp"><h3>⑤ 导出与复制</h3>${secExp}</section>` : ""}
+      ${secCompo ? `<section class="papsec" id="secCompo"><h3>③ 作文分析</h3>${secCompo}</section>` : ""}
+      <section class="papsec" id="secPlan"><h3>${nPlan} 个性化复习计划</h3>${planBoxHtml(s)}</section>
+      ${ready ? `<section class="papsec" id="secTalk"><h3>${nTalk} 给学生和家长的话术</h3>${secTalk}</section>
+        <section class="papsec" id="secExp"><h3>${nExp} 导出与复制</h3>${secExp}</section>` : ""}
     </div>`;
 
     // 操作绑定：整页上的按钮跟详情面板里是同一套逻辑
@@ -14402,7 +14636,7 @@ async function verifyPaperNumbers(ocr, parts) {
     const filt = view.paperFilter || "all";
     const cnt = {};
     for (const k of PAPER_ORDER) cnt[k] = 0;
-    const rows = DB.students.map((s) => {
+    const rows = activeStudents().map((s) => {
       const e = batchExamOf(s, b.name);
       const st = e ? paperState(e) : "none";
       cnt[st]++;
@@ -14430,7 +14664,7 @@ async function verifyPaperNumbers(ocr, parts) {
           <button class="btn ghost" id="papECancel">取消</button>
         </span>` : `
         <span class="hint-inline">${esc(b.name)} · ${esc(b.date || "没写日期")}${typeof b.full === "number" ? " · 满分 " + b.full : ""}
-          · 已核对 ${b.done} / ${DB.students.length} 人</span>
+          · 已核对 ${b.done} / ${activeStudents().length} 人</span>
         <span class="sc-actions">
           <button class="btn ghost" id="papEEdit" title="改考试名称 / 日期 / 满分">✎ 编辑考试信息</button>
           <button class="btn" id="papExport"
@@ -14484,7 +14718,7 @@ async function verifyPaperNumbers(ocr, parts) {
           const extra = (e && !paperDone(e) && paperHas(e)) || (e && paperDone(e) && !an)
             ? "" : (e && n ? `<button class="btn ghost" data-paprec="${esc(e.id)}">🔍 重新识别</button>` : "");
           return `<tr data-prow="${esc(s.id)}" data-papex="${e ? esc(e.id) : ""}" title="点开这个学生的详情">
-            <td class="sticky-l">${esc(s.name)}${classBadges(s)}${ntBadges(s)}</td>
+            <td class="sticky-l">${esc(s.name)}${quitTag(s)}${classBadges(s)}${ntBadges(s)}</td>
             <td><span class="chip ${PAPER_ST[st].c}">${PAPER_ST[st].t}</span></td>
             <td class="num">${sc}</td>
             <td class="num">${cardCell}</td>
@@ -15019,7 +15253,7 @@ async function verifyPaperNumbers(ocr, parts) {
     d.innerHTML = `
       <div class="det-head">
         <input class="nameinput" id="dName" value="${esc(s.name)}" title="改名字">
-        ${classBadges(s)}${ntBadges(s)}
+        ${quitTag(s)}${classBadges(s)}${ntBadges(s)}
         ${lvCtl}
         <button class="btn ghost" id="dProfile" title="打开这个学生的完整档案（成绩、日常、沟通、打卡、时间线）">📁 档案</button>
         <button class="btn ghost" id="dClose">关闭</button>
@@ -15086,6 +15320,15 @@ async function verifyPaperNumbers(ocr, parts) {
         : `<div class="empty-hint">还没有这个学生的聊天记录<br><span style="font-size:12px">点顶部「导入聊天」粘贴</span></div>`}
       </div>
 
+      <div class="box" data-detbox="quit"><h4>在读状态</h4>
+        <p class="hint" style="margin:-2px 0 8px">${s.quit
+          ? "已标记退班：名单里还留着，名字后面带「退班」标签；打卡、答题卡、电联、续班这些活动不再算他。"
+          : "在读。退班的学生不从名单里删，只是不参与打卡、答题卡、电联、续班等活动。"}</p>
+        ${s.quit
+          ? `<button class="btn" id="dUnquit">↩ 恢复在读</button>`
+          : `<button class="btn" id="dQuit">标记退班（不删名单）</button>`}
+      </div>
+
       <div class="box danger">
         <h4>危险操作</h4>
         <button class="btn danger" id="dDelete">把这个学生从名单里删掉</button>
@@ -15125,6 +15368,22 @@ async function verifyPaperNumbers(ocr, parts) {
 
     $("dClose").onclick = () => { view.selected = null; renderStage(); };
     $("dProfile").onclick = () => enterProfile(s.id);
+
+    /* ---- 退班：不删名单，只标记「不参与活动」；名字后面带标签 ---- */
+    const dQuitBtn = $("dQuit");
+    if (dQuitBtn) dQuitBtn.onclick = () => {
+      s.quit = true;
+      commit("已标记退班：名单保留，打卡、答题卡等不再算他");
+      view.selected = s.id;
+      renderDetail();
+    };
+    const dUnquitBtn = $("dUnquit");
+    if (dUnquitBtn) dUnquitBtn.onclick = () => {
+      delete s.quit;
+      commit("已恢复在读");
+      view.selected = s.id;
+      renderDetail();
+    };
 
     /* ---- 续班（2026-11-05）：详情里直接改「当前轮次」的状态，跟续班页同一份数据 ---- */
     d.querySelectorAll("[data-drnset]").forEach((b) => b.onclick = () => {
@@ -15885,8 +16144,8 @@ async function verifyPaperNumbers(ocr, parts) {
 
     const hero = `<div class="pf-hero">
       <div class="pf-hero-main">
-        <div class="pf-title"><h2>${esc(s.name)}</h2>${classBadges(s)}${ntBadges(s)} ${levelBadge(s) || ""}</div>
-        <div class="pf-sub">${DB.config.className ? "班级：" + esc(DB.config.className) : "班级：未设置"}${total !== null ? ` · 评分合计 ${total} 分` : ""}${(s.chats || []).length ? ` · 聊天 ${(s.chats || []).length} 条` : ""}</div>
+        <div class="pf-title"><h2>${esc(s.name)}</h2>${quitTag(s)}${classBadges(s)}${ntBadges(s)} ${levelBadge(s) || ""}</div>
+        <div class="pf-sub">${DB.config.className ? "班级：" + esc(DB.config.className) : "班级：未设置"}${s.no ? ` · 学员号 ${esc(s.no)}` : ""}${total !== null ? ` · 评分合计 ${total} 分` : ""}${(s.chats || []).length ? ` · 聊天 ${(s.chats || []).length} 条` : ""}</div>
         <div class="pf-chips">${ptagHtml}</div>
       </div>
       <div class="pf-hero-actions">
@@ -17343,7 +17602,7 @@ async function verifyPaperNumbers(ocr, parts) {
 
     // 没有选中任务：显示周分组列表
     if (!view.checkinTask) {
-      listbar.innerHTML = `<b>语文打卡</b> · ${tasks.length} 次任务 · 共 ${DB.students.length} 人
+      listbar.innerHTML = `<b>语文打卡</b> · ${tasks.length} 次任务 · 共 ${activeStudents().length} 人
         <span style="flex:1"></span>
         <button class="btn" id="ckImport">导入 / 更新计划</button>`;
       const imp = $("ckImport");
@@ -17393,7 +17652,7 @@ async function verifyPaperNumbers(ocr, parts) {
     if (!task) { view.checkinTask = null; renderStage(); return; }
     const tid = checkinTaskId(task);
     const st = checkinTaskStats(tid);
-    const recorded = Math.max(0, DB.students.length - (st["未打卡"] || 0));
+    const recorded = Math.max(0, activeStudents().length - (st["未打卡"] || 0));
 
     // 换任务就把搜索词、勾选、确认面板、上一次的结果提示全清掉：
     // 跨任务带着勾选去批量改，是最容易「改错人」的场景。
@@ -17412,21 +17671,19 @@ async function verifyPaperNumbers(ocr, parts) {
     if (view.ckLevel !== "all" && !levels.some((x) => x.key === view.ckLevel)) view.ckLevel = "all";
 
     listbar.innerHTML = `<b>${esc(task.date)} ${esc(task.weekday || "")} · ${esc(task.qno || "")}</b>
-      <span class="ck-lb-sub">全班 ${DB.students.length} 人 · 本任务已记 ${recorded} 人</span>
+      <span class="ck-lb-sub">全班 ${activeStudents().length} 人 · 本任务已记 ${recorded} 人</span>
       <span style="flex:1"></span>
       <button class="btn ghost" id="ckBack">← 返回周列表</button>`;
 
     const statusTabs = [CK_ALL, ...CHECKIN_STATUSES].map((s) =>
       `<button class="nav ck-st${view.checkinStatus === s ? " on" : ""}" data-st="${esc(s)}" aria-pressed="${view.checkinStatus === s}">
         <span class="ck-tab-ico">${esc(CK_ICON[s] || "≡")}</span>${esc(s)}
-        <span class="n">${s === CK_ALL ? DB.students.length : (st[s] || 0)}</span></button>`).join("");
+        <span class="n">${s === CK_ALL ? activeStudents().length : (st[s] || 0)}</span></button>`).join("");
 
     stage.innerHTML = `
       <div class="ck-detail-h">
-        <div class="ck-detail-title">${esc(task.type || "")} · ${esc(task.minutes || "")} 分钟</div>
-        <div class="ck-detail-src">${esc(task.source || "")}</div>
-        <div class="ck-detail-content">${esc(task.content || "")}</div>
-        ${task.recite ? `<div class="ck-detail-rec">📖 背诵：${esc(task.recite)}</div>` : ""}
+        <div class="ck-detail-title">${esc(task.type || "")} · ${esc(task.minutes || "")} 分钟${task.source ? `<span class="ck-detail-src">${esc(task.source)}</span>` : ""}</div>
+        ${(task.content || task.recite) ? `<div class="ck-detail-content">${[task.content ? esc(task.content) : "", task.recite ? `📖 背诵：${esc(task.recite)}` : ""].filter(Boolean).join("　")}</div>` : ""}
       </div>
       <div class="ck-tools" id="ckTools">
         <div class="ck-tools-row">
@@ -17505,9 +17762,9 @@ async function verifyPaperNumbers(ocr, parts) {
     return [s.name, s.cons, s.note].join(" ").toLowerCase().includes(q);
   }
 
-  /** 状态 + 等级 + 年级 + 搜索词，四个条件同时生效 */
+  /** 状态 + 等级 + 年级 + 搜索词，四个条件同时生效（退班学生不参与打卡） */
   function ckFiltered() {
-    return DB.students.filter((s) =>
+    return activeStudents().filter((s) =>
       (view.checkinStatus === CK_ALL || checkinStatusOf(view.checkinTask, s.id) === view.checkinStatus)
       && (view.ckLevel === "all" || levelOf(s) === view.ckLevel)
       && (view.ckGrade === "all" || ckGradeOf(s) === view.ckGrade)
@@ -17524,7 +17781,7 @@ async function verifyPaperNumbers(ocr, parts) {
     const picked = view.ckSel.includes(s.id);
     return `<div class="ck-student${picked ? " on" : ""}" data-sid="${esc(s.id)}">
       <label class="ck-pick" title="勾选 ${esc(s.name)}"><input type="checkbox" data-ckpick="${esc(s.id)}"${picked ? " checked" : ""} aria-label="勾选 ${esc(s.name)}"></label>
-      <button class="ck-st-name pf-link" type="button" data-profile="${esc(s.id)}" title="打开 ${esc(s.name)} 的学生档案">${esc(s.name)}</button>${classBadges(s)}${ntBadges(s)}
+      <button class="ck-st-name pf-link" type="button" data-profile="${esc(s.id)}" title="打开 ${esc(s.name)} 的学生档案">${esc(s.name)}</button>${quitTag(s)}${classBadges(s)}${ntBadges(s)}
       <span class="ck-st-lvl" title="等级">${esc(levelOf(s) || "—")}</span>
       ${ckBadgeHtml(cur)}
       <span class="ck-st-meta">${s.cons ? "⚠ " + esc(s.cons) : (s.note ? esc(s.note) : "")}</span>
@@ -17542,7 +17799,7 @@ async function verifyPaperNumbers(ocr, parts) {
     const clearBtn = `<button class="btn ck-clear-f" id="ckClearFilters">清掉搜索和筛选，看全部</button>`;
     if (q) {
       const ql = q.toLowerCase();
-      const loose = DB.students.filter((s) => [s.name, s.cons, s.note].join(" ").toLowerCase().includes(ql)).length;
+      const loose = activeStudents().filter((s) => [s.name, s.cons, s.note].join(" ").toLowerCase().includes(ql)).length;
       return `<div class="empty-hint">
         <div class="ck-eh-t">当前条件里没有名字或备注含「${esc(q)}」的学生。</div>
         ${loose ? `<div class="ck-eh-s">全名单里其实有 ${loose} 个人符合这个搜索，是被上面的状态/等级筛选挡住了。</div>` : ""}
@@ -17610,7 +17867,7 @@ async function verifyPaperNumbers(ocr, parts) {
     }
     box.innerHTML = hits.map((s, i) =>
       `<div class="ck-ac-i${view.ckAcIdx === i ? " on" : ""}" data-ac="${esc(s.id)}" role="option">
-        <span class="ck-ac-name">${esc(s.name)}</span>${classBadges(s)}${ntBadges(s)}
+        <span class="ck-ac-name">${esc(s.name)}</span>${quitTag(s)}${classBadges(s)}${ntBadges(s)}
         <span class="ck-ac-lvl">${esc(levelOf(s) || "—")}</span>
         ${ckBadgeHtml(checkinStatusOf(view.checkinTask, s.id))}
       </div>`).join("");
@@ -17895,11 +18152,11 @@ async function verifyPaperNumbers(ocr, parts) {
     toast(`已导出当前筛选 ${list.length} 人 CSV`);
   }
 
-  /** 导出全班名单（当前任务的每个人的状态，不受状态筛选影响） */
+  /** 导出全班名单（当前任务的每个人的状态，不受状态筛选影响；退班学生不参与打卡，不导出） */
   function exportCheckinFull(task) {
     const tid = checkinTaskId(task);
     const header = ["姓名", "任务", "日期", "状态"];
-    const rows = DB.students.map((s) => [
+    const rows = activeStudents().map((s) => [
       s.name, `${task.qno || ""} ${task.type || ""}`, task.date, checkinStatusOf(tid, s.id),
     ]);
     const csv = [header, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n");
@@ -19376,8 +19633,15 @@ async function verifyPaperNumbers(ocr, parts) {
     if (!V.total) { toast("这场考试还没有人录分数"); return; }
     if (!V.rows.length) { toast("当前搜索条件下一个人都没有"); return; }
     const st = V.st;
-    const head = cols.map((x) => x.label);
+    // 学员号列（2026-11-21 用户要求）：跟在「姓名」后面一起导出
+    const outCols = [];
+    for (const c of cols) {
+      outCols.push(c.k);
+      if (c.k === "name") outCols.push("__no");
+    }
+    const head = outCols.map((k) => (k === "__no" ? "学员号" : (cols.find((c) => c.k === k) || {}).label));
     const cellOf = (x, k) => {
+      if (k === "__no") { const s0 = DB.students.find((y) => y.id === x.sid); return s0 ? (s0.no || "") : ""; }
       if (k === "rank") return x.rank;
       if (k === "name") return x.name;
       if (k === "score") return x.score;
@@ -19392,7 +19656,7 @@ async function verifyPaperNumbers(ocr, parts) {
       return "";
     };
     // 导出的是「当前筛选后、当前排好序」的全部行（不分页）—— 跟眼前看到的规则一致
-    const body = V.rows.map((x) => cols.map((k) => cellOf(x, k.k)));
+    const body = V.rows.map((x) => outCols.map((k) => cellOf(x, k)));
     // 末尾附一段统计和筛选说明，老师对着 Excel 也知道这张表是怎么来的
     body.push([]);
     // 表尾先把「这张表按什么口径出的」写清楚：考试名 / 满分 / 档次线 / 筛选条件
@@ -19413,10 +19677,10 @@ async function verifyPaperNumbers(ocr, parts) {
     if (view.scWeak && view.scWeak !== "all") body.push(["筛选·薄弱", view.scWeak === "none" ? "未标记" : view.scWeak]);
     if (view.scSort) body.push(["排序", (cols.find((x) => x.k === view.scSort)?.label || view.scSort)
       + (view.scDir === -1 ? " 降序" : " 升序")]);
-    const wide = (k) => (k === "name" ? 14 : k === "sec" ? 18 : k === "rank" ? 6 : 9);
+    const wide = (k) => (k === "name" ? 14 : k === "__no" ? 18 : k === "sec" ? 18 : k === "rank" ? 6 : 9);
     const blob = FB().makeXlsx([{
       name: safeFileName(name),
-      widths: cols.map((x) => wide(x.k)),
+      widths: outCols.map((x) => wide(x)),
       rows: [head, ...body],
     }]);
     downloadBlob(`${safeFileName(c.className || "学员")}_${safeFileName(name)}.xlsx`, blob);
@@ -19571,7 +19835,7 @@ async function verifyPaperNumbers(ocr, parts) {
             const got = vals.filter(Boolean).map((v) => v.e.score);
             const mineAvg = got.length ? got.reduce((a, b) => a + b, 0) / got.length : null;
             return `<tr data-id="${s.id}">
-            <td class="sticky-l nm-col"><b>${esc(s.name)}</b>${classBadges(s)}${ntBadges(s)}</td>
+            <td class="sticky-l nm-col"><b>${esc(s.name)}</b>${quitTag(s)}${classBadges(s)}${ntBadges(s)}</td>
             ${vals.map((v) => v
               ? `<td class="sc-r"><b>${v.e.score}</b>${typeof v.e.full === "number" ? "/" + v.e.full : ""}</td>`
               : `<td class="sc-r none">—</td>`).join("")}
@@ -20133,7 +20397,7 @@ async function verifyPaperNumbers(ocr, parts) {
           <tbody>${anyone.length ? anyone.map((s) => {
             const cc = callCountOf(s.id);
             return `<tr data-id="${s.id}">
-            <td class="sticky-l"><b>${esc(s.name)}</b>${classBadges(s)}${ntBadges(s)}</td>
+            <td class="sticky-l"><b>${esc(s.name)}</b>${quitTag(s)}${classBadges(s)}${ntBadges(s)}</td>
             ${batches.map((b) => {
               const st = callStatusOf(callBatchId(b), s.id);
               // 没打过的人写「—」：低调但看得懂。「—」满屏的时候比真实数据还亮就没法扫读了
@@ -20209,7 +20473,7 @@ async function verifyPaperNumbers(ocr, parts) {
             const cc = callCountOf(s.id);
             // 「未联系」是筛出来的结果，不是这个人真被打成了「未联系」（那是懒存：没记过就是它）
             return `<div class="ck-student">
-              <span class="ck-st-name"><span class="ck-st-link" data-clhist="1" data-sid="${s.id}" title="看这个学生这一轮的全部电联记录（含录音、转写）">${esc(s.name)}</span>${classBadges(s)}${ntBadges(s)}</span>
+              <span class="ck-st-name"><span class="ck-st-link" data-clhist="1" data-sid="${s.id}" title="看这个学生这一轮的全部电联记录（含录音、转写）">${esc(s.name)}</span>${quitTag(s)}${classBadges(s)}${ntBadges(s)}</span>
               ${callBadgeHtml(view.callStatus)}
               <span class="ck-st-meta">${cc.n > 1 ? `已聊 ${cc.n} 次 · ` : ""}${(() => { const k = callLogList(curId, s.id).length; return k ? `逐次 ${k} 条 · ` : ""; })()}${s.cons ? "⚠ " + esc(s.cons) : ""}</span>
               <span class="ck-st-last">${callLastCellHtml(s)}</span>
@@ -20960,7 +21224,7 @@ async function verifyPaperNumbers(ocr, parts) {
         const why = m && m.st === "未续" && m.reason ? `<span class="rn-mini">${esc(m.reason)}</span>` : "";
         return `<td class="${stt === RENEW_UNMARKED ? "none" : ""}">${renewBadge(stt)}${why}</td>`;
       }).join("");
-      return `<tr data-id="${s.id}"><td class="sticky-l"><b>${esc(s.name)}</b>${classBadges(s)}${ntBadges(s)}</td>
+      return `<tr data-id="${s.id}"><td class="sticky-l"><b>${esc(s.name)}</b>${quitTag(s)}${classBadges(s)}${ntBadges(s)}</td>
         <td>${esc(clsOf(s) || "—")}</td>${cells}</tr>`;
     }).join("");
     stage.innerHTML = `
@@ -21067,7 +21331,7 @@ async function verifyPaperNumbers(ocr, parts) {
         : `<span class="none">—</span>`;
       return `<tr data-id="${s.id}" class="${view.rnSel.includes(s.id) ? "rn-on" : ""}">
         <td class="rn-pick"><input type="checkbox" data-rnpick="${s.id}"${view.rnSel.includes(s.id) ? " checked" : ""} aria-label="勾选 ${esc(s.name)}"></td>
-        <td class="sticky-l"><span class="rn-name" data-rnopen="${s.id}" title="打开这个学员的详情">${esc(s.name)}</span>${classBadges(s)}${ntBadges(s)}</td>
+        <td class="sticky-l"><span class="rn-name" data-rnopen="${s.id}" title="打开这个学员的详情">${esc(s.name)}</span>${quitTag(s)}${classBadges(s)}${ntBadges(s)}</td>
         <td><span class="rn-cls${clsOf(s) ? "" : " rn-cls-add"}" data-rncls="${s.id}" title="点一下给他填班级（按班级筛选要用）">${esc(clsOf(s) || "填班级")}</span></td>
         <td>${levelBadge(s) || `<span class="none">—</span>`}</td>
         <td><span class="rn-acts">${stt === RENEW_UNMARKED ? renewBadge(stt) : ""}${chips}</span></td>
@@ -21648,6 +21912,62 @@ async function verifyPaperNumbers(ocr, parts) {
     </p>`;
   }
 
+  /** 批量补学员号（2026-11-21 用户要求）
+   *  只读「姓名 + 学员号」两列 → 按姓名写 s.no；
+   *  **不碰成绩、打卡、备注、聊天、家长标签** 这些别的字段。
+   */
+  async function importStudentNo(file) {
+    try {
+      const buf = await file.arrayBuffer();
+      const wb = await globalThis.XlsxLite.readWorkbook(buf);
+      const sheet = wb.sheets.find((x) => /总表|全员|名单/.test(String(x.name || ""))) || wb.sheets[0];
+      const rows = (sheet && sheet.rows) || [];
+      if (!rows.length) return toast("这个文件里没读到内容");
+      let headRow = -1, nameCol = -1, noCol = -1;
+      for (let i = 0; i < Math.min(10, rows.length); i++) {
+        const r = rows[i] || [];
+        const nc = r.findIndex((x) => /姓名|名字|学生/.test(String(x || "")));
+        const oc = r.findIndex((x) => /学员号|学号|考号|编号/.test(String(x || "")));
+        if (nc >= 0 && oc >= 0) { headRow = i; nameCol = nc; noCol = oc; break; }
+      }
+      if (headRow < 0) { nameCol = 0; noCol = 1; }   // 没表头就当第 1 列姓名、第 2 列学员号
+      const byName = new Map();
+      for (const s of DB.students) {
+        const k = coreName(s.name) || s.name;
+        if (!byName.has(k)) byName.set(k, []);
+        byName.get(k).push(s);
+      }
+      let hit = 0;
+      const miss = [];
+      for (let i = headRow + 1; i < rows.length; i++) {
+        const r = rows[i] || [];
+        const nm = String(r[nameCol] ?? "").trim();
+        const no = String(r[noCol] ?? "").trim();
+        if (!nm || !no || /^(序号|姓名|学员号|学号)$/.test(nm)) continue;
+        const k0 = coreName(nm) || nm;
+        let arr = byName.get(k0);
+        if (!arr || !arr.length) {
+          // 宽松匹配（2026-11-21）：名单里写全名、看板里写小名（「耿汀萱」↔「汀萱」）
+          const hits = [];
+          for (const [name, list] of byName) {
+            if (name.length >= 2 && k0.length >= 2 && (k0.endsWith(name) || name.endsWith(k0))) hits.push(...list);
+          }
+          if (hits.length === 1) arr = hits;
+        }
+        if (!arr || !arr.length) { miss.push(nm); continue; }
+        for (const s of arr) { s.no = no; hit++; }
+      }
+      if (!hit) return toast("一个都没对上：「姓名」列和看板里的学生对不上，先看看表头", 7000);
+      save();
+      drawSettings();
+      if (view.profileSid) renderProfile();
+      toast(`学员号已写入 ${hit} 人${miss.length ? `；${miss.length} 人看板里没找到` : ""}`, 6000);
+    } catch (err) {
+      console.error(err);
+      toast("读学员号失败：" + (err.message || err), 7000);
+    }
+  }
+
   function drawSettings() {
     const c = DB.config;
     const line = (arr, key, label, extra) => arr.map((it, i) => `
@@ -21721,6 +22041,17 @@ async function verifyPaperNumbers(ocr, parts) {
         <div class="rowset"><label style="flex:0 0 66px;font-size:13px;color:var(--ink-2)">评分满分</label>
           <input type="text" data-cfg="maxScore" value="${c.maxScore}" style="max-width:70px">
           <span class="hint" style="margin:0">详情页里可以点 0 ~ 这个值</span></div>
+      </div>
+
+      <div class="sect">
+        <h4>学员号</h4>
+        <p class="desc">学员号跟着学生走：<b>学员档案里会显示，导出 Excel 时带成一列</b>。
+          手上有一张「姓名 + 学员号」的表（比如签到表）可以直接导进来，按姓名补号 ——
+          <b>只补学员号，不动成绩、打卡、备注、聊天</b>。</p>
+        <div class="rowset">
+          <button class="btn" id="noImport">导入学员号表格</button>
+          <span class="hint" style="margin:0">.xlsx / .csv，认「姓名」「学员号」两列</span>
+        </div>
       </div>
 
       <div class="sect">
@@ -21893,6 +22224,16 @@ async function verifyPaperNumbers(ocr, parts) {
       </div>`;
 
     // 绑定
+
+    /* ---- 学员号 ---- */
+    const noImpBtn = $("noImport");
+    if (noImpBtn) noImpBtn.onclick = () => {
+      const inp = document.createElement("input");
+      inp.type = "file";
+      inp.accept = ".xlsx,.csv,.txt";
+      inp.onchange = () => { if (inp.files && inp.files[0]) importStudentNo(inp.files[0]); };
+      inp.click();
+    };
     /* ---- 外观 ---- */
     // 缩略图直接用内存里那份 dataURL，不在 HTML 里再抄一遍（否则每张多 90KB）
     $("setBody").querySelectorAll("[data-thumb]").forEach((el) => {
