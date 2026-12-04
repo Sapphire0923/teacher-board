@@ -8825,7 +8825,7 @@ const SYNC = (() => {
     // 语文打卡：选中的任务 id 与当前展示的状态筛选
     checkinTask: null, checkinStatus: "未打卡",
     // 打卡周统计（2026-12-04 加）：当前看统计的周次（null=没开）；ckStatSort ""=未打卡多的排前，"name"=按姓名
-    ckWeekStat: null, ckStatSort: "",
+    ckWeekStat: null, ckStatSort: "miss", ckStatQ: "", ckStatLv: "all", ckStatF: "all",
     // 打卡页的查找/批量状态（2026-10-19）：搜索词、年级/等级筛选、勾选的人、
     // 待确认的批量目标状态、上一次批量结果、联想列表里高亮第几条
     ckTask: null, ckQuery: "", ckGrade: "all", ckLevel: "all",
@@ -17608,6 +17608,8 @@ async function verifyPaperNumbers(ocr, parts) {
    * 全部从 checkin.status 现算，不额外存字段：打卡次数 = 已完成 + 补做完成；
    * 完成率 = 打卡次数 / 本周任务数。默认未打卡多的排前面（老师先看没交的），可切按姓名。
    */
+  /** 打卡周统计（2026-12-04 加）：某周每人打卡几次、五态各几次、完成率；
+      支持姓名搜索 / 等级筛选 / 状态筛选 / 四种排序 / 复制姓名 / 导出当前筛选 CSV。 */
   function renderCheckinWeekStat(week) {
     const tasks = checkinTasksSorted().filter((t) => (t.week || "其他") === week);
     const stage = $("stage");
@@ -17615,7 +17617,7 @@ async function verifyPaperNumbers(ocr, parts) {
     if (!tasks.length) { view.ckWeekStat = null; renderStage(); return; }
     const tidList = tasks.map(checkinTaskId);
     const act = activeStudents();
-    const rows = act.map((s) => {
+    const all = act.map((s) => {
       const cnt = {};
       for (const st of CHECKIN_STATUSES) cnt[st] = 0;
       for (const tid of tidList) {
@@ -17623,20 +17625,44 @@ async function verifyPaperNumbers(ocr, parts) {
         cnt[st] = (cnt[st] || 0) + 1;
       }
       const done = cnt["已完成"] + cnt["补做完成"];
-      return { s, cnt, done, rate: tidList.length ? Math.round(done / tidList.length * 100) : 0 };
+      const miss = cnt["未打卡"] || 0;
+      return { s, cnt, done, miss, rate: tidList.length ? Math.round(done / tidList.length * 100) : 0 };
     });
-    const byName = view.ckStatSort === "name";
-    if (byName) rows.sort((a, b) => a.s.name.localeCompare(b.s.name, "zh"));
-    else rows.sort((a, b) => (b.cnt["未打卡"] - a.cnt["未打卡"]) || (a.done - b.done) || a.s.name.localeCompare(b.s.name, "zh"));
 
-    const totalDone = rows.reduce((n, r) => n + r.done, 0);
+    const q = (view.ckStatQ || "").trim().toLowerCase();
+    const lv = view.ckStatLv || "all";
+    const f = view.ckStatF || "all";
+    const sort = view.ckStatSort || "miss";
+    const levels = (DB.config.levels || []).map((x) => ({ key: x.key, label: x.label || x.key }));
+
+    const matchF = (r) => {
+      if (q && !(`${r.s.name || ""}`.toLowerCase().includes(q) || `${r.s.note || ""}`.toLowerCase().includes(q))) return false;
+      if (lv !== "all" && r.s.level !== lv) return false;
+      if (f === "miss" && r.miss <= 0) return false;
+      if (f === "full" && r.miss > 0) return false;
+      if (f === "low" && !(tidList.length && r.miss > tidList.length / 2)) return false;
+      return true;
+    };
+    const cmp = {
+      miss: (a, b) => (b.miss - a.miss) || (a.done - b.done) || a.s.name.localeCompare(b.s.name, "zh"),
+      count: (a, b) => (b.done - a.done) || (b.miss - a.miss) || a.s.name.localeCompare(b.s.name, "zh"),
+      rate: (a, b) => (a.rate - b.rate) || (b.miss - a.miss) || a.s.name.localeCompare(b.s.name, "zh"),
+      name: (a, b) => a.s.name.localeCompare(b.s.name, "zh"),
+    };
+    const rows = all.filter(matchF).sort(cmp[sort] || cmp.miss);
+
+    const totalDone = all.reduce((n, r) => n + r.done, 0);
     const totalSlots = act.length * tidList.length;
     const totalRate = totalSlots ? Math.round(totalDone / totalSlots * 100) : 0;
+    const nMiss = all.filter((r) => r.miss > 0).length;
+    const nFull = all.filter((r) => r.miss === 0).length;
+    const nLow = all.filter((r) => tidList.length && r.miss > tidList.length / 2).length;
+    const sortLabel = { miss: "未打卡多在前", count: "打卡次数多在前", rate: "完成率低在前", name: "按姓名" };
 
     listbar.innerHTML = `<b>${esc(week)} · 周统计</b>
       <span class="ck-lb-sub">${tidList.length} 次任务 · 共 ${act.length} 人</span>
       <span style="flex:1"></span>
-      <button class="btn" id="ckStatCsv">导出 CSV</button>
+      <button class="btn" id="ckStatCsv">导出当前筛选 CSV</button>
       <button class="btn ghost" id="ckStatBack">← 返回周列表</button>`;
     $("ckStatBack").onclick = () => { view.ckWeekStat = null; renderStage(); };
     $("ckStatCsv").onclick = () => {
@@ -17649,6 +17675,14 @@ async function verifyPaperNumbers(ocr, parts) {
       download(`${week}-打卡统计.csv`, "\ufeff" + lines.join("\r\n"), "text/csv;charset=utf-8");
     };
 
+    const tabs = [
+      ["all", "全部", all.length],
+      ["miss", "有未打卡", nMiss],
+      ["full", "全勤", nFull],
+      ["low", "未打卡过半", nLow],
+    ].map(([k, t, n]) =>
+      `<button class="nav ck-st${f === k ? " on" : ""}" data-f="${k}" aria-pressed="${f === k}">${t}<span class="n">${n}</span></button>`).join("");
+
     stage.innerHTML = `
       <div class="ck-stat-sum">
         <div><b>${tidList.length}</b><span>本周任务</span></div>
@@ -17656,14 +17690,35 @@ async function verifyPaperNumbers(ocr, parts) {
         <div><b>${totalDone}</b><span>已打卡人次</span></div>
         <div><b>${totalRate}%</b><span>整体完成率</span></div>
       </div>
-      <div class="ck-stat-bar">
-        <span>${byName ? "按姓名排" : "未打卡多的排前面"}</span>
-        <button class="btnmini" id="ckStatSort">${byName ? "按未打卡排" : "按姓名排"}</button>
+      <div class="ck-tools ck-stat-tools">
+        <div class="ck-tools-row">
+          <div class="ck-search">
+            <input id="ckStatQ" type="search" autocomplete="off" spellcheck="false"
+              value="${esc(view.ckStatQ || "")}" placeholder="搜学生姓名 / 备注"
+              aria-label="搜索学生姓名">
+            <button class="ck-search-x" id="ckStatQX" title="清空搜索" aria-label="清空搜索">×</button>
+          </div>
+          <label class="ck-f"><span>等级</span>
+            <select id="ckStatLvSel">
+              <option value="all"${lv === "all" ? " selected" : ""}>全部等级</option>
+              ${levels.map((x) => `<option value="${esc(x.key)}"${lv === x.key ? " selected" : ""}>${esc(x.label)}</option>`).join("")}
+            </select></label>
+          <label class="ck-f"><span>排序</span>
+            <select id="ckStatSortSel">
+              ${Object.entries(sortLabel).map(([k, t]) => `<option value="${k}"${sort === k ? " selected" : ""}>${t}</option>`).join("")}
+            </select></label>
+          <span style="flex:1"></span>
+          <button class="btn" id="ckStatCopy">复制姓名（${rows.length} 人）</button>
+        </div>
+        <div class="ck-tabs" id="ckStatTabs">${tabs}</div>
+        <div class="ck-batchbar">
+          <span class="ck-selinfo">当前筛选 <b>${rows.length}</b> 人 · 应打 <b>${rows.length * tidList.length}</b> 人次</span>
+        </div>
       </div>
       <div class="wrap-table"><table class="grid ck-stat-table">
         <thead><tr><th class="col-nm">姓名</th><th>打卡次数</th><th>已完成</th><th>补做完成</th><th>需讲解</th><th>请假</th><th>未打卡</th><th>完成率</th></tr></thead>
-        <tbody>${rows.map((r) => `<tr data-sid="${esc(r.s.id)}">
-          <td class="col-nm"><b class="ck-st-link ck-stat-name">${esc(r.s.name)}</b>${quitTag(r.s)}${classBadges(r.s)}</td>
+        <tbody>${rows.length ? rows.map((r) => `<tr data-sid="${esc(r.s.id)}">
+          <td class="col-nm"><b class="ck-st-link ck-stat-name">${esc(r.s.name)}</b>${quitTag(r.s)}${classBadges(r.s)}${ntBadges(r.s)}</td>
           <td><b class="ck-stat-done">${r.done}</b> / ${tidList.length} 次</td>
           <td>${r.cnt["已完成"]}</td>
           <td>${r.cnt["补做完成"]}</td>
@@ -17671,10 +17726,27 @@ async function verifyPaperNumbers(ocr, parts) {
           <td>${r.cnt["请假"]}</td>
           <td>${r.cnt["未打卡"] ? `<b class="ck-stat-miss">${r.cnt["未打卡"]}</b>` : "0"}</td>
           <td><span class="ck-stat-rate${r.rate >= 80 ? " good" : r.rate < 40 ? " bad" : ""}">${r.rate}%</span></td>
-        </tr>`).join("")}</tbody>
+        </tr>`).join("") : `<tr><td colspan="8" class="ck-stat-empty">没有符合筛选条件的学生</td></tr>`}</tbody>
       </table></div>`;
 
-    $("ckStatSort").onclick = () => { view.ckStatSort = byName ? "" : "name"; renderStage(); };
+    const re = () => renderStage();
+    const inp = $("ckStatQ");
+    inp.oninput = () => {
+      view.ckStatQ = inp.value;
+      re();
+      const ni = $("ckStatQ");
+      if (ni) { ni.focus(); try { ni.setSelectionRange(ni.value.length, ni.value.length); } catch (err) { /* 忽略 */ } }
+    };
+    $("ckStatQX").onclick = () => { view.ckStatQ = ""; re(); };
+    $("ckStatLvSel").onchange = (e) => { view.ckStatLv = e.target.value; re(); };
+    $("ckStatSortSel").onchange = (e) => { view.ckStatSort = e.target.value; re(); };
+    $("ckStatTabs").onclick = (e) => {
+      const b = e.target.closest("[data-f]");
+      if (!b) return;
+      view.ckStatF = b.dataset.f;
+      re();
+    };
+    $("ckStatCopy").onclick = () => copyStudentNames(rows.map((r) => r.s), { scope: "当前筛选" });
     stage.querySelectorAll(".ck-stat-name").forEach((el) => el.onclick = () => {
       openStudentDetail(el.closest("tr").dataset.sid);
     });
