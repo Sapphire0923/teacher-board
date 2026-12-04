@@ -363,7 +363,8 @@ aside.side { width: 218px; flex: 0 0 218px; background: var(--panel);
 /* ---------- 语文打卡页 ---------- */
 .ck-nav { margin: 2px 0; }
 .ck-week { margin-bottom: 18px; }
-.ck-week-h { font-size: var(--fs-cell); font-weight: 700; color: var(--ink); margin-bottom: 8px;
+.ck-week-h { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  font-size: var(--fs-cell); font-weight: 700; color: var(--ink); margin-bottom: 8px;
   padding: 6px 2px; border-bottom: 1px solid var(--line); }
 .ck-week-body { display: grid; gap: 9px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
 .ck-task { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
@@ -379,6 +380,20 @@ aside.side { width: 218px; flex: 0 0 218px; background: var(--panel);
 .ck-prog { height: 5px; background: var(--panel-3); border-radius: 4px; margin-top: 9px; overflow: hidden; }
 .ck-prog-bar { height: 100%; background: var(--accent); border-radius: 4px; transition: width .2s; }
 .ck-task-stat { font-size: var(--fs-mini); color: var(--ink-3); margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px 10px; }
+/* 打卡周统计（2026-12-04 加）：顶部四张概览卡 + 学生×周次数表 */
+.ck-stat-sum { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.ck-stat-sum > div { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 10px 16px; min-width: 112px; box-shadow: var(--shadow-card); }
+.ck-stat-sum b { display: block; font-size: 21px; font-variant-numeric: tabular-nums; color: var(--ink); }
+.ck-stat-sum span { font-size: var(--fs-mini); color: var(--ink-3); }
+.ck-stat-bar { display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 8px; font-size: var(--fs-mini); color: var(--ink-3); }
+.ck-stat-done { font-size: 16px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.ck-stat-miss { color: var(--red); }
+.ck-stat-rate { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ck-stat-rate.good { color: var(--green); }
+.ck-stat-rate.bad { color: var(--red); }
+.ck-stat-table th.col-nm, .ck-stat-table td.col-nm { width: 118px; white-space: nowrap; }
 .ck-detail-h { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
   padding: 14px 16px; margin-bottom: 12px; box-shadow: var(--shadow-card); }
 .ck-detail-title { font-size: 15px; font-weight: 700; }
@@ -8809,6 +8824,8 @@ const SYNC = (() => {
     selIds: [], batchOpen: false,
     // 语文打卡：选中的任务 id 与当前展示的状态筛选
     checkinTask: null, checkinStatus: "未打卡",
+    // 打卡周统计（2026-12-04 加）：当前看统计的周次（null=没开）；ckStatSort ""=未打卡多的排前，"name"=按姓名
+    ckWeekStat: null, ckStatSort: "",
     // 打卡页的查找/批量状态（2026-10-19）：搜索词、年级/等级筛选、勾选的人、
     // 待确认的批量目标状态、上一次批量结果、联想列表里高亮第几条
     ckTask: null, ckQuery: "", ckGrade: "all", ckLevel: "all",
@@ -17586,10 +17603,90 @@ async function verifyPaperNumbers(ocr, parts) {
   }
 
   /** 打卡页：按周分组展示 13 次任务，选中任务后列出学生名单 */
+  /**
+   * 打卡周统计（2026-12-04 加）：按周看「每个人这周打卡了几次、各状态几次」。
+   * 全部从 checkin.status 现算，不额外存字段：打卡次数 = 已完成 + 补做完成；
+   * 完成率 = 打卡次数 / 本周任务数。默认未打卡多的排前面（老师先看没交的），可切按姓名。
+   */
+  function renderCheckinWeekStat(week) {
+    const tasks = checkinTasksSorted().filter((t) => (t.week || "其他") === week);
+    const stage = $("stage");
+    const listbar = $("listbar");
+    if (!tasks.length) { view.ckWeekStat = null; renderStage(); return; }
+    const tidList = tasks.map(checkinTaskId);
+    const act = activeStudents();
+    const rows = act.map((s) => {
+      const cnt = {};
+      for (const st of CHECKIN_STATUSES) cnt[st] = 0;
+      for (const tid of tidList) {
+        const st = checkinStatusOf(tid, s.id);
+        cnt[st] = (cnt[st] || 0) + 1;
+      }
+      const done = cnt["已完成"] + cnt["补做完成"];
+      return { s, cnt, done, rate: tidList.length ? Math.round(done / tidList.length * 100) : 0 };
+    });
+    const byName = view.ckStatSort === "name";
+    if (byName) rows.sort((a, b) => a.s.name.localeCompare(b.s.name, "zh"));
+    else rows.sort((a, b) => (b.cnt["未打卡"] - a.cnt["未打卡"]) || (a.done - b.done) || a.s.name.localeCompare(b.s.name, "zh"));
+
+    const totalDone = rows.reduce((n, r) => n + r.done, 0);
+    const totalSlots = act.length * tidList.length;
+    const totalRate = totalSlots ? Math.round(totalDone / totalSlots * 100) : 0;
+
+    listbar.innerHTML = `<b>${esc(week)} · 周统计</b>
+      <span class="ck-lb-sub">${tidList.length} 次任务 · 共 ${act.length} 人</span>
+      <span style="flex:1"></span>
+      <button class="btn" id="ckStatCsv">导出 CSV</button>
+      <button class="btn ghost" id="ckStatBack">← 返回周列表</button>`;
+    $("ckStatBack").onclick = () => { view.ckWeekStat = null; renderStage(); };
+    $("ckStatCsv").onclick = () => {
+      const head = ["姓名", "本周任务数", "打卡次数", "已完成", "补做完成", "需讲解", "请假", "未打卡", "完成率"];
+      const lines = [head.join(",")];
+      for (const r of rows) {
+        lines.push([r.s.name, tidList.length, r.done, r.cnt["已完成"], r.cnt["补做完成"], r.cnt["需讲解"], r.cnt["请假"], r.cnt["未打卡"], r.rate + "%"]
+          .map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","));
+      }
+      download(`${week}-打卡统计.csv`, "\ufeff" + lines.join("\r\n"), "text/csv;charset=utf-8");
+    };
+
+    stage.innerHTML = `
+      <div class="ck-stat-sum">
+        <div><b>${tidList.length}</b><span>本周任务</span></div>
+        <div><b>${totalSlots}</b><span>应打人次</span></div>
+        <div><b>${totalDone}</b><span>已打卡人次</span></div>
+        <div><b>${totalRate}%</b><span>整体完成率</span></div>
+      </div>
+      <div class="ck-stat-bar">
+        <span>${byName ? "按姓名排" : "未打卡多的排前面"}</span>
+        <button class="btnmini" id="ckStatSort">${byName ? "按未打卡排" : "按姓名排"}</button>
+      </div>
+      <div class="wrap-table"><table class="grid ck-stat-table">
+        <thead><tr><th class="col-nm">姓名</th><th>打卡次数</th><th>已完成</th><th>补做完成</th><th>需讲解</th><th>请假</th><th>未打卡</th><th>完成率</th></tr></thead>
+        <tbody>${rows.map((r) => `<tr data-sid="${esc(r.s.id)}">
+          <td class="col-nm"><b class="ck-st-link ck-stat-name">${esc(r.s.name)}</b>${quitTag(r.s)}${classBadges(r.s)}</td>
+          <td><b class="ck-stat-done">${r.done}</b> / ${tidList.length} 次</td>
+          <td>${r.cnt["已完成"]}</td>
+          <td>${r.cnt["补做完成"]}</td>
+          <td>${r.cnt["需讲解"]}</td>
+          <td>${r.cnt["请假"]}</td>
+          <td>${r.cnt["未打卡"] ? `<b class="ck-stat-miss">${r.cnt["未打卡"]}</b>` : "0"}</td>
+          <td><span class="ck-stat-rate${r.rate >= 80 ? " good" : r.rate < 40 ? " bad" : ""}">${r.rate}%</span></td>
+        </tr>`).join("")}</tbody>
+      </table></div>`;
+
+    $("ckStatSort").onclick = () => { view.ckStatSort = byName ? "" : "name"; renderStage(); };
+    stage.querySelectorAll(".ck-stat-name").forEach((el) => el.onclick = () => {
+      openStudentDetail(el.closest("tr").dataset.sid);
+    });
+  }
+
   function renderCheckin() {
     const tasks = checkinTasksSorted();
     const stage = $("stage");
     const listbar = $("listbar");
+
+    // 周统计视图（2026-12-04 加）：独立于「任务详情」，最前面处理
+    if (view.ckWeekStat) { renderCheckinWeekStat(view.ckWeekStat); return; }
 
     if (!tasks.length) {
       listbar.innerHTML = `<b>语文打卡</b> · 0 次任务`;
@@ -17619,7 +17716,8 @@ async function verifyPaperNumbers(ocr, parts) {
       stage.innerHTML = weeks.map((w) => {
         const list = byWeek.get(w);
         return `<div class="ck-week">
-          <div class="ck-week-h">${esc(w)} · ${esc(list[0]?.topic || "")}</div>
+          <div class="ck-week-h"><span>${esc(w)} · ${esc(list[0]?.topic || "")}</span>
+            <button class="btnmini ck-stat-btn" data-ckweekstat="${esc(w)}" title="看这一周每个人打卡了几次">📊 周统计</button></div>
           <div class="ck-week-body">${list.map((t) => {
             const id = checkinTaskId(t);
             const st = checkinTaskStats(id);
@@ -17642,6 +17740,12 @@ async function verifyPaperNumbers(ocr, parts) {
         view.checkinTask = el.dataset.task;
         view.checkinStatus = "未打卡";
         view.ckQuery = ""; view.ckSel = []; view.ckPend = null; view.ckResult = null;
+        renderStage();
+      });
+      stage.querySelectorAll("[data-ckweekstat]").forEach((el) => el.onclick = (e) => {
+        e.stopPropagation();
+        view.ckWeekStat = el.dataset.ckweekstat;
+        view.ckStatSort = "";
         renderStage();
       });
       return;
